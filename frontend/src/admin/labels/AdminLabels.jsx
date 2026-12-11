@@ -72,6 +72,15 @@ const BARCODE_QR_SETTING_KEYS = new Set([
   'showQr'
 ]);
 
+const BARCODE_COMPACT_SETTING_KEYS = new Set([
+  'showTitle',
+  'showModel',
+  'showColor',
+  'showOrigin',
+  'showBarcode',
+  'showQr'
+]);
+
 const SYMBOL_LABELS = {
   ce: 'CE',
   fcc: 'FCC',
@@ -299,6 +308,10 @@ const drawLabel = (doc, entry, assets, x, y, width, height) => {
     const headingY = y + margin + 2;
     const model = enabled('showModel') ? fields.model : '';
     const title = enabled('showTitle') ? fields.title : '';
+    const qrSize = qrData ? Math.min(height * 0.52, width * 0.24, contentWidth * 0.32) : 0;
+    const qrGap = qrData ? Math.max(2, margin * 0.5) : 0;
+    const qrX = qrData ? x + width - margin - qrSize : 0;
+    const codeWidth = Math.max(0, qrData ? qrX - qrGap - (x + margin) : contentWidth);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
     if (model) {
@@ -312,17 +325,18 @@ const drawLabel = (doc, entry, assets, x, y, width, height) => {
       drawText(doc, fields.color, x + margin, headingY + 3.5, contentWidth, 6, 1);
     }
     if (barcodeEnabled) {
-      const qrSize = qrData ? Math.min(height * 0.52, width * 0.24) : 0;
-      const codeWidth = contentWidth - (qrData ? qrSize + margin : 0);
       const codeHeight = Math.max(7, height * 0.3);
       drawBarcode(doc, barcodeDataUrl, x + margin, y + height * 0.43, codeWidth, codeHeight);
-      if (qrData) doc.addImage(qrData, 'PNG', x + width - qrSize - margin, y + height * 0.38, qrSize, qrSize);
+    }
+    if (qrData) {
+      doc.addImage(qrData, 'PNG', qrX, y + height * 0.38, qrSize, qrSize);
     }
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
-    drawText(doc, item.code, x + margin, y + height - margin, contentWidth, 7, 1, true);
+    drawText(doc, item.code, x + margin, y + height - margin, codeWidth, 7, 1, true);
     if (fields.origin && enabled('showOrigin')) {
-      drawText(doc, `Made in ${fields.origin}`, x + width - margin, y + height - margin, contentWidth, 6, 1, false, 'right');
+      const originAnchor = qrData ? qrX - qrGap : x + width - margin;
+      drawText(doc, `Origen: ${fields.origin}`, originAnchor, y + height - margin, codeWidth, 6, 1, false, 'right');
     }
     doc.restoreGraphicsState();
     return;
@@ -1138,7 +1152,11 @@ function AdminLabels() {
               <strong>Contenido visible</strong>
               <div className="admin-label-checks">
                 {TEMPLATE_SETTINGS
-                  .filter(([key]) => templateDraft.kind !== 'barcode_qr' || BARCODE_QR_SETTING_KEYS.has(key))
+                  .filter(([key]) => {
+                    if (templateDraft.kind === 'barcode_qr') return BARCODE_QR_SETTING_KEYS.has(key);
+                    if (templateDraft.kind === 'barcode') return BARCODE_COMPACT_SETTING_KEYS.has(key);
+                    return true;
+                  })
                   .map(([key, label]) => (
                   <label key={key}>
                     <input

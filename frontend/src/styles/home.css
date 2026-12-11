@@ -687,12 +687,17 @@
     padding: 0.22rem 0.22rem 0.35rem;
   }
 
-  .home .featured-products .product-image,
-  .home .featured-products .product-image.product-image--adaptive {
+  .home .featured-products .product-image {
     min-height: 0 !important;
     max-height: 108px !important;
     aspect-ratio: 1.45 !important;
     height: auto !important;
+  }
+
+  .home .featured-products .product-image.product-image--adaptive {
+    /* Preserve the full portrait/square source while giving it enough room on mobile. */
+    max-height: 154px !important;
+    aspect-ratio: var(--product-image-ratio, 1 / 1) !important;
   }
 
   .home .featured-products .product-card .product-info h2,
@@ -705,11 +710,11 @@
   }
 
   .home .featured-products .product-image.product-image--adaptive .product-card-image {
-    width: 100% !important;
+    width: auto !important;
     height: 100% !important;
     max-width: 100% !important;
     max-height: 100% !important;
-    object-fit: cover !important;
+    object-fit: contain !important;
     object-position: center;
   }
 

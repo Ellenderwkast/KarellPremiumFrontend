@@ -2627,7 +2627,14 @@ content-header.orders-header .order-filters .filter-select {
   .admin-labels-queue,
   .admin-card,
   [class*="admin-card"],
+  [class*="-card"],
   [class$="-card"],
+  [class*="-panel"],
+  [class*="-list"],
+  [class*="-queue"],
+  .table-container,
+  [class*="table-container"],
+  [class*="table-wrapper"],
   [class*="kpi-card"],
   [class*="label-card"],
   [class*="experience-card"],
@@ -2648,6 +2655,53 @@ content-header.orders-header .order-filters .filter-select {
 .admin-layout[data-admin-theme="dark"] .admin-main :is(table, thead, tbody, tr, th, td) {
   color: var(--admin-text);
   border-color: var(--admin-border);
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-main :is(.table-container, [class*="table-container"], [class*="table-wrapper"]) {
+  color: var(--admin-text);
+  background-color: var(--admin-surface);
+  border-color: var(--admin-border);
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-main :is(.admin-table, .dash-table) {
+  color: var(--admin-text);
+  background-color: var(--admin-surface);
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-main .admin-table thead,
+.admin-layout[data-admin-theme="dark"] .admin-main .admin-table thead th {
+  color: #fff;
+  background-color: var(--primary-dark);
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-main .admin-table tbody tr,
+.admin-layout[data-admin-theme="dark"] .admin-main .admin-table tbody td {
+  color: var(--admin-text);
+  background-color: var(--admin-surface);
+  border-color: var(--admin-border);
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-main .admin-table tbody tr:hover,
+.admin-layout[data-admin-theme="dark"] .admin-main .dash-table tbody tr:hover {
+  color: var(--admin-text);
+  background-color: var(--admin-surface-muted);
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-main .admin-table tbody tr:hover td {
+  color: var(--admin-text);
+  background-color: var(--admin-surface-muted);
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-main .admin-table tbody tr.admin-row,
+.admin-layout[data-admin-theme="dark"] .admin-main .admin-table tbody tr.admin-row td {
+  color: #fef3c7;
+  background-color: #3a2f1e;
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-main .admin-table tbody tr.admin-row:hover,
+.admin-layout[data-admin-theme="dark"] .admin-main .admin-table tbody tr.admin-row:hover td {
+  color: #fef3c7;
+  background-color: #514024;
 }
 
 .admin-layout[data-admin-theme="dark"] .admin-main :is(th, .table-header, [class*="table-header"]) {
