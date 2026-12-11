@@ -1807,7 +1807,7 @@ export default function AdminPanel() {
             <span className="admin-nav-label">Despacho</span>
           </Link>
           <Link
-            to="/admin/contents"
+            to="/admin/contents/list"
             className={`admin-nav-btn${location.pathname.startsWith('/admin/contents') ? ' active' : ''}`}
           >
             <span className="admin-nav-icon" aria-hidden="true"><BookOpen /></span>
@@ -1876,10 +1876,10 @@ export default function AdminPanel() {
             {activeTab === 'contents' && (
               (() => {
                 const p = (location?.pathname || '').replace(/\/+$|^\s+|\s+$/g, '');
-                if (p === '/admin/contents' || p === '/admin/contents/dashboard') {
+                if (p === '/admin/contents/dashboard') {
                   return <ContentsDashboard />;
                 }
-                if (p === '/admin/contents/list') {
+                if (p === '/admin/contents' || p === '/admin/contents/list') {
                   return <ContentsList />;
                 }
                 if (p === '/admin/contents/new') {
@@ -1891,8 +1891,8 @@ export default function AdminPanel() {
                   const id = editMatch[1];
                   return <EditContent id={id} />;
                 }
-                // fallback: dashboard
-                return <ContentsDashboard />;
+                // fallback: show the content list as the module's main screen
+                return <ContentsList />;
               })()
             )}
             {activeTab === 'dashboard' && (

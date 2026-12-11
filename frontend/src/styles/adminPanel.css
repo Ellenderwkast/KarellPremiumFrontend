@@ -47,8 +47,7 @@ textarea[name="description"], .product-description-textarea {
 
 :root {
   --admin-sidebar-width: 260px;
-  /* Altura total aproximada del header (announcement bar + nav) */
-  --admin-header-offset: 6rem;
+  --admin-header-offset: 3.125rem;
 }
 
 .admin-sidebar {
@@ -811,7 +810,7 @@ textarea[name="description"], .product-description-textarea {
 .product-admin-image {
   width: 100%;
   height: 180px;
-  background: var(--gray-100);
+  background: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
