@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import WysiwygEditor from './WysiwygEditor';
 import ProductSelector from './ProductSelector';
 import { productService, getStaticUrl } from '../../services/api';
+import './contentForm.css';
 
 function ContentForm({ onSubmit, initialData, submitting = false }) {
   const navigate = useNavigate();
@@ -104,30 +105,42 @@ function ContentForm({ onSubmit, initialData, submitting = false }) {
 
   return (
     <form className="content-form" onSubmit={handleSubmit}>
-      <h2>{initialData ? 'Editar publicación' : 'Nueva publicación'}</h2>
-      <label>Título</label>
-      <input value={title} onChange={e => setTitle(e.target.value)} required />
-      <label>Categoría</label>
-      <select value={category} onChange={e => setCategory(e.target.value)} required>
-        <option value="">Selecciona una categoría</option>
-        {categories.map(cat => (
-          <option key={cat} value={cat}>{cat}</option>
-        ))}
-      </select>
-      <label>Portada (URL)</label>
-      <input value={coverInput} onChange={e => { setCoverInput(e.target.value); setCover(e.target.value); }} />
-      <label style={{marginTop:12}}>Estado</label>
-      <select value={status} onChange={e => setStatus(e.target.value)}>
-        <option value="Publicado">Publicado</option>
-        <option value="Borrador">Borrador</option>
-      </select>
-      <div style={{display:'flex',gap:12,alignItems:'center',marginTop:8}}>
-        <div>
+      <h2 className="content-form-title">{initialData ? 'Editar publicación' : 'Nueva publicación'}</h2>
+      <div className="content-form-grid content-form-grid--primary">
+        <label className="content-form-field">
+          <span>Título</span>
+          <input value={title} onChange={e => setTitle(e.target.value)} required />
+        </label>
+        <label className="content-form-field">
+          <span>Categoría</span>
+          <select value={category} onChange={e => setCategory(e.target.value)} required>
+            <option value="">Selecciona una categoría</option>
+            {categories.map(cat => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+          </select>
+        </label>
+        <label className="content-form-field">
+          <span>Portada (URL)</span>
+          <input value={coverInput} onChange={e => { setCoverInput(e.target.value); setCover(e.target.value); }} />
+        </label>
+        <label className="content-form-field">
+          <span>Estado</span>
+          <select value={status} onChange={e => setStatus(e.target.value)}>
+            <option value="Publicado">Publicado</option>
+            <option value="Borrador">Borrador</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="content-cover-tools">
+        <label className="content-form-field content-form-file-field">
+          <span>Subir portada desde archivo</span>
           <input type="file" accept="image/*" onChange={handleFileChange} />
-        </div>
-        <div style={{display:'flex',flexDirection:'column',gap:8,alignItems:'flex-start'}}>
+        </label>
+        <div className="content-cover-preview">
           {uploading ? (
-            <div style={{color:'var(--primary-color)'}}>Subiendo...</div>
+            <div className="content-upload-status">Subiendo...</div>
           ) : (
             (() => {
               const source = previewData || cover || coverInput;
@@ -145,39 +158,44 @@ function ContentForm({ onSubmit, initialData, submitting = false }) {
                 }
               }
               const url = getStaticUrl(resolved);
-              return url ? (<img src={url} alt="Preview portada" style={{width:120,height:80,objectFit:'cover',borderRadius:6}} />) : null;
+              return url ? (<img src={url} alt="Vista previa de portada" className="content-cover-preview-image" />) : null;
             })()
           )}
-          {uploadError && <div style={{color:'var(--danger-color)'}}>{uploadError}</div>}
+          {uploadError && <div className="content-upload-error">{uploadError}</div>}
           {(previewData || cover) && (
-            <div>
-              <button
-                type="button"
-                className="btn-delete"
-                onClick={() => {
-                  if (window.confirm('¿Eliminar la portada? Esta acción quitará la imagen de la publicación (no la borrará del servidor).')) {
-                    setCover('');
-                    setPreviewData('');
-                    setUploadError('');
-                  }
-                }}
-                style={{marginTop:8}}
-              >Eliminar portada</button>
-            </div>
+            <button
+              type="button"
+              className="content-cover-remove"
+              onClick={() => {
+                if (window.confirm('¿Eliminar la portada? Esta acción quitará la imagen de la publicación (no la borrará del servidor).')) {
+                  setCover('');
+                  setPreviewData('');
+                  setUploadError('');
+                }
+              }}
+            >Eliminar portada</button>
           )}
         </div>
       </div>
 
       <ProductSelector selectedProducts={selectedProducts} setSelectedProducts={setSelectedProducts} />
-      <label>Contenido</label>
+      <label className="content-form-section-label">Contenido</label>
       <WysiwygEditor value={content} onChange={setContent} />
-      <label>SEO Title</label>
-      <input value={seoTitle} onChange={e => setSeoTitle(e.target.value)} />
-      <label>SEO Description</label>
-      <input value={seoDescription} onChange={e => setSeoDescription(e.target.value)} />
-      <label>Fecha de publicación</label>
-      <input type="datetime-local" value={publishDate} onChange={e => setPublishDate(e.target.value)} />
-      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+      <div className="content-form-grid content-form-grid--seo">
+        <label className="content-form-field">
+          <span>SEO Title</span>
+          <input value={seoTitle} onChange={e => setSeoTitle(e.target.value)} />
+        </label>
+        <label className="content-form-field">
+          <span>SEO Description</span>
+          <input value={seoDescription} onChange={e => setSeoDescription(e.target.value)} />
+        </label>
+        <label className="content-form-field">
+          <span>Fecha de publicación</span>
+          <input type="datetime-local" value={publishDate} onChange={e => setPublishDate(e.target.value)} />
+        </label>
+      </div>
+      <div className="content-form-actions">
         <button type="submit" className="btn btn-primary" disabled={submitting}>{submitting ? 'Guardando...' : 'Guardar'}</button>
         <button
           type="button"

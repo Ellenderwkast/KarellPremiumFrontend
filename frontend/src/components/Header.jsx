@@ -109,21 +109,23 @@ function Header() {
 
   return (
     <header className="header">
-      <div
-        className={`announcement-bar${location.pathname === '/' ? ' announcement-bar--home' : ''}`}
-        role="region"
-        aria-label="Anuncio principal"
-        ref={annRef}
-      >
-        {typeof window !== 'undefined' && (() => {
-          const text = 'Audífonos Bluetooth, Relojes Inteligentes y Accesorios Tecnológicos | Karell Premium';
-          return (
-            <p className="announcement-text" role="heading" aria-level="2">
-              <span className="announcement-inner" ref={textRef}>{text}</span>
-            </p>
-          );
-        })()}
-      </div>
+      {location.pathname !== '/' && (
+        <div
+          className="announcement-bar"
+          role="region"
+          aria-label="Anuncio principal"
+          ref={annRef}
+        >
+          {typeof window !== 'undefined' && (() => {
+            const text = 'Audífonos Bluetooth, Relojes Inteligentes y Accesorios Tecnológicos | Karell Premium';
+            return (
+              <p className="announcement-text" role="heading" aria-level="2">
+                <span className="announcement-inner" ref={textRef}>{text}</span>
+              </p>
+            );
+          })()}
+        </div>
+      )}
       <div className="header-container">
         <div className={`header-content ${menuOpen ? 'is-open' : ''}`}>
           <Link to="/" className="logo" aria-label="Karell Premium inicio">

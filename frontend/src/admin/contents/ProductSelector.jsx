@@ -18,12 +18,22 @@ function ProductSelector({ selectedProducts, setSelectedProducts }) {
     );
   };
 
-  if (loading) return <div>Cargando productos...</div>;
+  if (loading) {
+    return (
+      <section className="content-related-products">
+        <h3 className="content-related-products-title">Productos relacionados</h3>
+        <p className="content-related-products-message">Cargando productos...</p>
+      </section>
+    );
+  }
 
   return (
-    <div style={{margin:'1em 0'}}>
-      <label style={{fontWeight:600, display: 'block', marginBottom: 8}}>Productos relacionados</label>
-      <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
+    <section className="content-related-products">
+      <h3 className="content-related-products-title">Productos relacionados</h3>
+      {products.length === 0 ? (
+        <p className="content-related-products-message">No hay productos disponibles para relacionar.</p>
+      ) : (
+      <div className="content-related-products-list">
         {products.map(prod => {
           const title = prod.title || prod.name || prod.attributes?.name || prod.attributes?.title || prod.attributes?.imageAlt || 'Sin título';
           const img = prod.attributes?.image || prod.image || (prod.images && prod.images[0]) || null;
@@ -32,35 +42,27 @@ function ProductSelector({ selectedProducts, setSelectedProducts }) {
             <button
               key={prod.id}
               type="button"
+              className={`content-related-product${selected ? ' is-selected' : ''}`}
+              aria-pressed={selected}
               onClick={() => toggleProduct(prod.id)}
-              style={{
-                border: selected ? '2px solid #16a34a' : '1px solid #ccc',
-                background: selected ? '#e6f9ed' : '#fff',
-                borderRadius:10,
-                padding:'0.45em 0.8em',
-                cursor:'pointer',
-                fontWeight:500,
-                display:'inline-flex',
-                alignItems:'center',
-                gap:8,
-                minWidth:120,
-                textAlign:'left'
-              }}
             >
               {img ? (
-                <img src={getStaticUrl(img)} alt={title} style={{width:48,height:48,objectFit:'cover',borderRadius:6}} />
+                <img src={getStaticUrl(img)} alt="" className="content-related-product-image" />
               ) : (
-                <div style={{width:48,height:48,background:'#f3f4f6',borderRadius:6,display:'inline-block'}} />
+                <span className="content-related-product-image is-placeholder" aria-hidden="true" />
               )}
-              <div style={{display:'flex',flexDirection:'column',justifyContent:'center'}}>
-                <div style={{fontSize:14, fontWeight:600}}>{title}</div>
-                <div style={{fontSize:12, color:'var(--gray-600)'}}>{prod.sku || prod.code || ''}</div>
-              </div>
+              <span className="content-related-product-copy">
+                <span className="content-related-product-name">{title}</span>
+                {(prod.sku || prod.code) && (
+                  <small className="content-related-product-sku">{prod.sku || prod.code}</small>
+                )}
+              </span>
             </button>
           );
         })}
       </div>
-    </div>
+      )}
+    </section>
   );
 }
 

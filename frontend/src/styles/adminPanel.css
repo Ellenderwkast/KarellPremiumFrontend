@@ -3036,15 +3036,27 @@ body[data-admin-theme="dark"] :is(.modal-content, .admin-modal-card, .MuiPaper-r
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  width: min(100%, 560px);
+  width: min(100%, 420px);
 }
 
 .interests-search-input {
-  min-height: 38px;
+  min-width: 0;
+  flex: 1 1 270px;
+  height: 36px;
+  min-height: 36px;
   padding: 0.45rem 0.85rem;
   border-radius: 11px;
   background: #fff;
+  box-sizing: border-box;
   box-shadow: 0 2px 8px rgba(16, 24, 40, 0.05);
+}
+
+.interests-search-controls .admin-audit-search-btn {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 0.85rem;
+  border-radius: 9px;
+  box-sizing: border-box;
 }
 
 .shipment-guide-search-button {
