@@ -372,14 +372,28 @@ const drawLabel = (doc, entry, assets, x, y, width, height) => {
     if (model && (!title || model.trim().toLowerCase() !== title.trim().toLowerCase())) {
       drawContent(title ? `Modelo: ${model}` : model, title ? 7 : 9, 2, !title);
     }
-    if (enabled('showColor') && fields.color) {
-      drawContent(`Color: ${fields.color}`, 7, 2);
-    }
-    if (enabled('showBrand') && fields.brand) {
-      drawContent(`Marca: ${fields.brand}`, 6, 2);
-    }
-    if (!hasBarcode && enabled('showOrigin') && fields.origin) {
-      drawContent(`Origen: ${fields.origin}`, 6, 2);
+    const dataRows = [
+      ['color', 'Color', 'showColor', 7],
+      ['brand', 'Marca', 'showBrand', 6],
+      ['origin', 'Origen', 'showOrigin', 6],
+      ['manufacturer', 'Fabricante', 'showManufacturer', 6],
+      ['address', 'Dirección', 'showAddress', 5.5],
+      ['email', 'Correo del fabricante', 'showEmail', 5.5],
+      ['battery', 'Batería', 'showBattery', 6],
+      ['batchNumber', 'Lote', 'showBatchNumber', 6],
+      ['fccId', 'FCC ID', 'showFccId', 6],
+      ['euRepresentative', 'Representante en la Unión Europea', 'showEuRepresentative', 5.5],
+      ['ukRepresentative', 'Representante en Reino Unido', 'showUkRepresentative', 5.5],
+      ['otherRepresentative', 'Otro representante/importador', 'showOtherRepresentative', 5.5],
+      ['regulatoryText', 'Texto de cumplimiento', 'showRegulatoryText', 5.5],
+      ['charging', 'Información de carga', 'showCharging', 5.5],
+      ['recycling', 'Información de reciclaje', 'showRecycling', 5.5],
+      ['warning', 'Advertencia', 'showWarning', 5.5]
+    ];
+    for (const [key, label, setting, fontSize] of dataRows) {
+      if (!enabled(setting) || !fields[key] || (key === 'origin' && hasQr && hasBarcode)) continue;
+      const maxLines = MULTILINE_FIELDS.has(key) ? 3 : 2;
+      drawContent(`${label}: ${fields[key]}`, fontSize, maxLines);
     }
     if (hasQr) doc.addImage(qrData, 'PNG', qrX, qrY, qrSize, qrSize);
     const footerContentWidth = Math.max(0, contentWidth - (hasQr ? qrSize + 2 : 0));
