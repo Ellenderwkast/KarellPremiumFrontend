@@ -48,35 +48,28 @@ export default function AdminDespacho() {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="admin-dispatch" style={{ padding: 24 }}>
       <h2>Despacho</h2>
 
-      <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+      <div className="dispatch-submodules">
         {submodules.map(s => (
           <button
             key={s.key}
             onClick={() => setActive(s.key)}
-            style={{
-              padding: '8px 14px',
-              borderRadius: 6,
-              border: '1px solid #ccc',
-              background: active === s.key ? '#e0e7ff' : '#fff',
-              fontWeight: active === s.key ? '600' : '400',
-              cursor: 'pointer'
-            }}
+            className={`dispatch-submodule-btn ${active === s.key ? 'active' : ''}`}
           >
             {s.label}
           </button>
         ))}
       </div>
 
-      <div style={{ background: '#f8fafc', borderRadius: 8, padding: 20, minHeight: 200 }}>
+      <div className="dispatch-content">
         {active === 'recogida' && (
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, position: 'relative', zIndex: 40 }}>
               <div>
                 <strong>Recogidas</strong>
-                <div style={{ color: '#666', fontSize: 13 }}>Programa nuevas recogidas o revisa el historial.</div>
+                <div className="dispatch-description">Programa nuevas recogidas o revisa el historial.</div>
               </div>
               <div>
                 <button
@@ -102,7 +95,7 @@ export default function AdminDespacho() {
           <div>
             <h3>Seguimiento de Recogida</h3>
             <div style={{ maxWidth: 680 }}>
-              <p style={{ color: '#666' }}>Consulta el estado de una recogida por ID o referencia.</p>
+              <p className="dispatch-description">Consulta el estado de una recogida por ID o referencia.</p>
 
               <SeguimientoForm />
 
@@ -142,7 +135,7 @@ function SeguimientoForm() {
   }
 
   return (
-    <div style={{ marginTop: 8, padding: 12, border: '1px solid #eee', borderRadius: 8, background: '#fff' }}>
+    <div className="dispatch-tracking-card">
       <form onSubmit={onSubmit} style={{ display: 'grid', gap: 8 }}>
         <div style={{ display: 'flex', gap: 8 }}>
           <label style={{ flex: 1 }}>
@@ -212,35 +205,35 @@ function renderFriendlyResult(result) {
   return (
     <div style={{ display: 'grid', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ padding: '8px 12px', borderRadius: 6, background: '#ecfdf5', color: '#065f46', fontWeight: 700 }}>
+        <div className="dispatch-result-status">
           {descripcion || (codigo ? `Estado ${codigo}` : 'Resultado')}
         </div>
-        <div style={{ color: '#666' }}>Recogida <strong>#{id}</strong></div>
+        <div className="dispatch-description">Recogida <strong>#{id}</strong></div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        <div style={{ padding: 12, background: '#fff', border: '1px solid #eee', borderRadius: 6 }}>
-          <div style={{ fontSize: 12, color: '#888' }}>Referencia</div>
+        <div className="dispatch-result-card">
+          <div className="dispatch-result-label">Referencia</div>
           <div style={{ fontWeight: 600 }}>{referencia || '—'}</div>
         </div>
-        <div style={{ padding: 12, background: '#fff', border: '1px solid #eee', borderRadius: 6 }}>
-          <div style={{ fontSize: 12, color: '#888' }}>Código</div>
+        <div className="dispatch-result-card">
+          <div className="dispatch-result-label">Código</div>
           <div style={{ fontWeight: 600 }}>{codigo || '—'}</div>
         </div>
       </div>
 
-      <div style={{ padding: 12, background: '#fff', border: '1px solid #eee', borderRadius: 6 }}>
-        <div style={{ fontSize: 12, color: '#888' }}>Guías</div>
+      <div className="dispatch-result-card">
+        <div className="dispatch-result-label">Guías</div>
         {guias.length ? (
           <ul style={{ margin: '8px 0 0 16px' }}>
             {guias.map((g, i) => <li key={i}>{g}</li>)}
           </ul>
         ) : (
-          <div style={{ color: '#666', marginTop: 6 }}>Sin guías asociadas</div>
+          <div className="dispatch-description">Sin guías asociadas</div>
         )}
       </div>
 
-      <details style={{ background: '#fff', border: '1px solid #eee', padding: 8, borderRadius: 6 }}>
+      <details className="dispatch-result-raw">
         <summary style={{ cursor: 'pointer' }}>Ver respuesta RAW</summary>
         <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all', marginTop: 8 }}>{result.raw || JSON.stringify(result, null, 2)}</pre>
       </details>

@@ -165,7 +165,7 @@ export default function AdminShipments() {
   const [active, setActive] = useState('guias');
   const current = submodules.find(s => s.key === active);
   return (
-    <div style={{ padding: 24 }}>
+    <div className="admin-shipments" style={{ padding: 24 }}>
       <h2>Gestión de envíos</h2>
       <div className="ship-submodules">
         {submodules.map(s => (
@@ -178,7 +178,7 @@ export default function AdminShipments() {
           </button>
         ))}
       </div>
-      <div style={{ background: '#f8fafc', borderRadius: 8, padding: 24, minHeight: 200 }}>
+      <div className="admin-shipments-content">
         {current?.component}
       </div>
     </div>

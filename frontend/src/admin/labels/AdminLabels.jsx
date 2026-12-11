@@ -62,16 +62,6 @@ const TEMPLATE_SETTINGS = [
   ['showQr', 'QR a la página del producto']
 ];
 
-const BARCODE_QR_SETTING_KEYS = new Set([
-  'showTitle',
-  'showModel',
-  'showColor',
-  'showBrand',
-  'showOrigin',
-  'showBarcode',
-  'showQr'
-]);
-
 const BARCODE_COMPACT_SETTING_KEYS = new Set([
   'showTitle',
   'showModel',
@@ -1153,7 +1143,6 @@ function AdminLabels() {
               <div className="admin-label-checks">
                 {TEMPLATE_SETTINGS
                   .filter(([key]) => {
-                    if (templateDraft.kind === 'barcode_qr') return BARCODE_QR_SETTING_KEYS.has(key);
                     if (templateDraft.kind === 'barcode') return BARCODE_COMPACT_SETTING_KEYS.has(key);
                     return true;
                   })
