@@ -328,6 +328,14 @@ export const experienceCardService = {
   reorder: ids => api.patch('/experience-cards/reorder', { ids })
 };
 
+export const adminSettingsService = {
+  getPreferences: () => api.get('/site-settings/admin/preferences'),
+  updatePreferences: preferences => api.put('/site-settings/admin/preferences', preferences),
+  getHomepageBackground: () => api.get('/site-settings/homepage-background'),
+  uploadHomepageBackground: formData => api.post('/site-settings/admin/homepage-background', formData),
+  resetHomepageBackground: () => api.delete('/site-settings/admin/homepage-background')
+};
+
 export const orderService = {
   create: orderData => api.post('/orders', orderData),
   createManual: orderData => api.post('/orders/manual', orderData),

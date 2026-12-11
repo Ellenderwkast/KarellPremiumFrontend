@@ -62,6 +62,16 @@ const TEMPLATE_SETTINGS = [
   ['showQr', 'QR a la página del producto']
 ];
 
+const BARCODE_QR_SETTING_KEYS = new Set([
+  'showTitle',
+  'showModel',
+  'showColor',
+  'showBrand',
+  'showOrigin',
+  'showBarcode',
+  'showQr'
+]);
+
 const SYMBOL_LABELS = {
   ce: 'CE',
   fcc: 'FCC',
@@ -361,35 +371,33 @@ const drawLabel = (doc, entry, assets, x, y, width, height) => {
     if (enabled('showColor') && fields.color) {
       drawContent(`Color: ${fields.color}`, 7, 2);
     }
-    if (enabled('showOrigin') && fields.origin) {
-      drawContent(`Origen: ${fields.origin}`, 6, 2);
+    if (enabled('showBrand') && fields.brand) {
+      drawContent(`Marca: ${fields.brand}`, 6, 2);
     }
-    const additionalFields = [
-      ['brand', 'Marca', 'showBrand'],
-      ['manufacturer', 'Fabricante', 'showManufacturer'],
-      ['address', 'Dirección', 'showAddress'],
-      ['email', 'Correo', 'showEmail'],
-      ['batchNumber', 'Lote', 'showBatchNumber'],
-      ['battery', 'Batería', 'showBattery'],
-      ['fccId', 'FCC ID', 'showFccId'],
-      ['euRepresentative', 'Rep. UE', 'showEuRepresentative'],
-      ['ukRepresentative', 'Rep. RU', 'showUkRepresentative'],
-      ['otherRepresentative', 'Importador', 'showOtherRepresentative'],
-      ['regulatoryText', 'Cumplimiento', 'showRegulatoryText'],
-      ['charging', 'Carga', 'showCharging'],
-      ['recycling', 'Reciclaje', 'showRecycling'],
-      ['warning', 'Advertencia', 'showWarning']
-    ];
-    for (const [key, label, setting] of additionalFields) {
-      if (!enabled(setting) || !fields[key]) continue;
-      if (!drawContent(`${label}: ${fields[key]}`, 6, 2)) break;
+    if (!hasBarcode && enabled('showOrigin') && fields.origin) {
+      drawContent(`Origen: ${fields.origin}`, 6, 2);
     }
     if (hasQr) doc.addImage(qrData, 'PNG', qrX, qrY, qrSize, qrSize);
     const footerContentWidth = Math.max(0, contentWidth - (hasQr ? qrSize + 2 : 0));
     if (activeSymbols) drawSymbols(doc, settings.symbols, leftX, symbolsY, footerContentWidth, symbolScale);
     if (hasBarcode) {
       drawBarcode(doc, barcodeDataUrl, leftX, barcodeY, footerContentWidth, barcodeHeight);
-      drawText(doc, item.code, leftX, codeY, footerContentWidth, 6, 1, true);
+      const codeTextWidth = hasQr ? footerContentWidth * 0.46 : footerContentWidth;
+      drawText(doc, item.code, leftX, codeY, codeTextWidth, 6, 1, true);
+      if (hasQr && enabled('showOrigin') && fields.origin) {
+        const originWidth = footerContentWidth - codeTextWidth - 1;
+        drawText(
+          doc,
+          `Origen: ${fields.origin}`,
+          leftX + footerContentWidth,
+          codeY,
+          originWidth,
+          5.5,
+          1,
+          false,
+          'right'
+        );
+      }
     }
     doc.restoreGraphicsState();
     return;
@@ -1129,7 +1137,9 @@ function AdminLabels() {
             <div className="admin-label-settings">
               <strong>Contenido visible</strong>
               <div className="admin-label-checks">
-                {TEMPLATE_SETTINGS.map(([key, label]) => (
+                {TEMPLATE_SETTINGS
+                  .filter(([key]) => templateDraft.kind !== 'barcode_qr' || BARCODE_QR_SETTING_KEYS.has(key))
+                  .map(([key, label]) => (
                   <label key={key}>
                     <input
                       type="checkbox"

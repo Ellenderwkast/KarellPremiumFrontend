@@ -7,7 +7,7 @@ import SEO from '../components/SEO';
 import StructuredData from '../components/StructuredData';
 import OptimizedImage from '../components/OptimizedImage';
 import VariantCarousel from '../components/VariantCarousel';
-import { experienceCardService } from '../services/api';
+import { adminSettingsService, experienceCardService } from '../services/api';
 import '../styles/home.css';
 import '../styles/products.css';
 
@@ -25,6 +25,7 @@ const DEFAULT_EXPERIENCE_CARDS = [
 
 function Home() {
   const [experienceCards, setExperienceCards] = useState(DEFAULT_EXPERIENCE_CARDS);
+  const [backgroundMedia, setBackgroundMedia] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -37,6 +38,28 @@ function Home() {
       })
       .catch(error => {
         console.error('Error cargando la sección Vive la experiencia:', error);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    adminSettingsService.getHomepageBackground()
+      .then(response => {
+        const media = response.data;
+        if (
+          active &&
+          media &&
+          typeof media.url === 'string' &&
+          ['image', 'video'].includes(media.type)
+        ) {
+          setBackgroundMedia(media);
+        }
+      })
+      .catch(error => {
+        console.error('Error cargando el fondo personalizado de la página principal:', error);
       });
     return () => {
       active = false;
@@ -59,7 +82,19 @@ function Home() {
       <StructuredData type="breadcrumb" data={breadcrumbData} />
       {/* ...header principal eliminado, solo botón de catálogo... */}
       {/* Botón de catálogo principal eliminado por solicitud */}
-      <video className="video-bg" src="descubre/video22.mp4" autoPlay muted loop playsInline />
+      {backgroundMedia?.type === 'image' ? (
+        <img className="image-bg" src={backgroundMedia.url} alt="" aria-hidden="true" />
+      ) : (
+        <video
+          className="video-bg"
+          src={backgroundMedia?.type === 'video' ? backgroundMedia.url : 'descubre/video22.mp4'}
+          autoPlay
+          muted
+          loop
+          playsInline
+          aria-hidden="true"
+        />
+      )}
 
       <section className="hero">
         <div className="container">

@@ -57,16 +57,19 @@ import {
   BookOpen,
   Send,
   CreditCard,
-  Sparkles
+  Sparkles,
+  Moon,
+  Sun
 } from 'lucide-react';
 import AdminShipments from './AdminShipments';
 import AdminDespacho from './AdminDespacho';
 import AdminContentsRoutes from './AdminContentsRoutes';
 import AdminLabels from '../admin/labels/AdminLabels';
 import ExperienceCardsAdmin from '../admin/experience/ExperienceCardsAdmin';
+import AdminSettings from '../admin/settings/AdminSettings';
 import { ContentsDashboard, ContentsList, NewContent, EditContent } from '../admin/contents';
 import { useAuthStore } from '../store/authStore';
-import { productService, authService, orderService, productInterestService } from '../services/api';
+import { adminSettingsService, productService, authService, orderService, productInterestService } from '../services/api';
 import api, { getStaticUrl } from '../services/api';
 import '../styles/adminPanel.css';
 import SEO from '../components/SEO';
@@ -134,6 +137,12 @@ const resolveInvoiceProductTitle = (item, index, products) => {
   const catalogTitle = (Array.isArray(products) ? products : [])
     .find(product => String(product?.id) === String(productId))?.title;
   return (catalogTitle || candidates[0] || `Producto ${index + 1}`).toString().trim();
+};
+
+const DEFAULT_ADMIN_PREFERENCES = {
+  theme: 'light',
+  accent: 'indigo',
+  design: 'classic'
 };
 
 export default function AdminPanel() {
@@ -997,6 +1006,58 @@ export default function AdminPanel() {
 
   // Estados generales
   const [loading, setLoading] = useState(true);
+  const [adminPreferences, setAdminPreferences] = useState(DEFAULT_ADMIN_PREFERENCES);
+  const [adminPreferencesError, setAdminPreferencesError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    adminSettingsService.getPreferences()
+      .then(response => {
+        if (active) {
+          setAdminPreferences({
+            ...DEFAULT_ADMIN_PREFERENCES,
+            ...(response.data || {})
+          });
+          setAdminPreferencesError('');
+        }
+      })
+      .catch(error => {
+        console.error('Error cargando preferencias del administrador:', error);
+        if (active) setAdminPreferencesError('No se pudieron cargar las preferencias de este administrador.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    document.body.dataset.adminTheme = adminPreferences.theme;
+    return () => {
+      delete document.body.dataset.adminTheme;
+    };
+  }, [adminPreferences.theme]);
+
+  const saveAdminPreferences = async preferences => {
+    const response = await adminSettingsService.updatePreferences(preferences);
+    setAdminPreferences({
+      ...DEFAULT_ADMIN_PREFERENCES,
+      ...(response.data || {})
+    });
+    setAdminPreferencesError('');
+  };
+
+  const toggleAdminTheme = async () => {
+    const nextPreferences = {
+      ...adminPreferences,
+      theme: adminPreferences.theme === 'dark' ? 'light' : 'dark'
+    };
+    try {
+      await saveAdminPreferences(nextPreferences);
+    } catch (error) {
+      console.error('Error guardando el tema del administrador:', error);
+      setAdminPreferencesError(error.response?.data?.message || 'No se pudo guardar el modo de visualización.');
+    }
+  };
   // Navegación 100% por ruta. (El render principal se encuentra en el `return` más abajo)
   useEffect(() => {
     if (ordersPage !== clampedOrdersPage) {
@@ -1620,7 +1681,12 @@ export default function AdminPanel() {
         description="Gestiona productos, pedidos y contenidos de Karell Premium."
         robots="noindex, nofollow"
       />
-      <div className="admin-panel admin-layout">
+      <div
+        className="admin-panel admin-layout"
+        data-admin-theme={adminPreferences.theme}
+        data-admin-accent={adminPreferences.accent}
+        data-admin-design={adminPreferences.design}
+      >
       <aside className="admin-sidebar" aria-label="Navegación del panel admin">
         <div className="admin-sidebar-brand">
           <div className="admin-sidebar-title">Panel Admin</div>
@@ -1714,7 +1780,29 @@ export default function AdminPanel() {
             <span className="admin-nav-icon" aria-hidden="true"><Sparkles /></span>
             <span className="admin-nav-label">Vive la experiencia</span>
           </Link>
+          <Link
+            to="/admin/settings"
+            className={`admin-nav-btn${location.pathname.startsWith('/admin/settings') ? ' active' : ''}`}
+          >
+            <span className="admin-nav-icon" aria-hidden="true"><Cog /></span>
+            <span className="admin-nav-label">Configuración</span>
+          </Link>
         </nav>
+        <div className="admin-sidebar-preferences">
+          <button
+            type="button"
+            className="admin-theme-toggle"
+            onClick={toggleAdminTheme}
+            aria-label={`Cambiar a modo ${adminPreferences.theme === 'dark' ? 'claro' : 'noche'}`}
+            title={`Cambiar a modo ${adminPreferences.theme === 'dark' ? 'claro' : 'noche'}`}
+          >
+            <span className="admin-theme-toggle-icon" aria-hidden="true">
+              {adminPreferences.theme === 'dark' ? <Sun /> : <Moon />}
+            </span>
+            <span>{adminPreferences.theme === 'dark' ? 'Modo claro' : 'Modo noche'}</span>
+          </button>
+          {adminPreferencesError && <small className="admin-preferences-error" role="alert">{adminPreferencesError}</small>}
+        </div>
       </aside>
 
       <div className="admin-main">
@@ -1734,6 +1822,9 @@ export default function AdminPanel() {
             )}
             {activeTab === 'experience' && (
               <ExperienceCardsAdmin />
+            )}
+            {activeTab === 'settings' && (
+              <AdminSettings preferences={adminPreferences} onSavePreferences={saveAdminPreferences} />
             )}
             {activeTab === 'contents' && (
               (() => {

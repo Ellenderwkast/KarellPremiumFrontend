@@ -15,17 +15,20 @@
 .footer-section h4 {
   color: white;
   margin-bottom: 1rem;
+  text-align: center;
 }
 
 .footer-section p {
   color: var(--gray-400);
   margin-bottom: 0;
   line-height: 1.6;
+  text-align: center;
 }
 
 .footer-section ul {
   list-style: none;
   padding: 0;
+  text-align: center;
 }
 
 .footer-section ul li {
@@ -46,6 +49,7 @@
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
+  justify-content: center;
 }
 
 .social-link {
@@ -105,6 +109,10 @@
 
   .footer-section {
     min-width: 0;
+  }
+
+  .footer-section {
+    text-align: center;
   }
 
   .footer-section h4 {

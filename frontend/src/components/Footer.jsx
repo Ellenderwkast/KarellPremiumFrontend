@@ -81,7 +81,6 @@ function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <p>Audífonos Bluetooth Inalámbricos y Accesorios Tecnológicos al Mejor Precio | Karell Premium</p>
           <p>&copy; {currentYear} Karell Premium. Todos los derechos reservados.</p>
         </div>
       </div>
