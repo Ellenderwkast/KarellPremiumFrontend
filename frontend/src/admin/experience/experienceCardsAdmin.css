@@ -624,3 +624,133 @@
     transition: none;
   }
 }
+
+.admin-layout[data-admin-theme="dark"] .experience-admin {
+  color: #e5e7eb;
+}
+
+.admin-layout[data-admin-theme="dark"] .experience-admin :is(
+  .experience-admin-header h1,
+  .experience-admin-list-heading h2,
+  .experience-admin-card-title h3
+) {
+  color: #f1f5f9;
+}
+
+.admin-layout[data-admin-theme="dark"] .experience-admin :is(
+  .experience-admin-header p,
+  .experience-admin-list-heading p,
+  .experience-admin-card-copy p
+) {
+  color: #a8b4c5;
+}
+
+.admin-layout[data-admin-theme="dark"] .experience-admin-kicker {
+  color: #93c5fd;
+}
+
+.admin-layout[data-admin-theme="dark"] .experience-admin-card {
+  background: #151d2d;
+  border-color: #334155;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.admin-layout[data-admin-theme="dark"] .experience-admin-card.is-inactive {
+  background: #111827;
+}
+
+.admin-layout[data-admin-theme="dark"] .experience-admin-position {
+  background: #263b56;
+  color: #bfdbfe;
+}
+
+.admin-layout[data-admin-theme="dark"] .experience-admin-status {
+  background: #263347;
+  color: #cbd5e1;
+}
+
+.admin-layout[data-admin-theme="dark"] .experience-admin-status.is-active {
+  background: #12392e;
+  color: #a7f3d0;
+}
+
+.admin-layout[data-admin-theme="dark"] .experience-admin-order-actions button,
+.admin-layout[data-admin-theme="dark"] .experience-admin-icon-button {
+  background: #1c2739;
+  border-color: #475569;
+  color: #e5e7eb;
+}
+
+.admin-layout[data-admin-theme="dark"] .experience-admin-order-actions button:hover:not(:disabled),
+.admin-layout[data-admin-theme="dark"] .experience-admin-icon-button:hover:not(:disabled) {
+  background: #263347;
+  border-color: #64748b;
+  color: #fff;
+}
+
+.admin-layout[data-admin-theme="dark"] .experience-admin-icon-button.is-danger {
+  color: #fca5a5;
+}
+
+.admin-layout[data-admin-theme="dark"] .experience-admin-empty {
+  border-color: #475569;
+  color: #a8b4c5;
+}
+
+body[data-admin-theme="dark"] .experience-admin-modal {
+  background: #151d2d;
+  color: #e5e7eb;
+}
+
+body[data-admin-theme="dark"] .experience-admin-modal-header {
+  border-color: #334155;
+}
+
+body[data-admin-theme="dark"] .experience-admin-modal-header h2,
+body[data-admin-theme="dark"] .experience-admin-field > span {
+  color: #f1f5f9;
+}
+
+body[data-admin-theme="dark"] .experience-admin-modal-header p,
+body[data-admin-theme="dark"] .experience-admin-field small,
+body[data-admin-theme="dark"] .experience-admin-toggle small {
+  color: #a8b4c5;
+}
+
+body[data-admin-theme="dark"] .experience-admin-field :is(input, textarea, select) {
+  background: #1c2739;
+  border-color: #475569;
+  color: #e5e7eb;
+}
+
+body[data-admin-theme="dark"] .experience-admin-upload,
+body[data-admin-theme="dark"] .experience-admin-secondary {
+  background: #1c2739;
+  border-color: #475569;
+  color: #e5e7eb;
+}
+
+body[data-admin-theme="dark"] .experience-admin-upload:hover,
+body[data-admin-theme="dark"] .experience-admin-secondary:hover:not(:disabled) {
+  background: #263347;
+}
+
+body[data-admin-theme="dark"] .experience-admin-danger {
+  background: #3b2027;
+  border-color: #71343c;
+  color: #fecaca;
+}
+
+body[data-admin-theme="dark"] .experience-admin-danger:hover:not(:disabled) {
+  background: #4a252d;
+}
+
+body[data-admin-theme="dark"] .experience-admin-modal-footer {
+  background: #151d2d;
+  border-color: #334155;
+}
+
+body[data-admin-theme="dark"] .experience-admin-close {
+  background: #1c2739;
+  color: #cbd5e1;
+}

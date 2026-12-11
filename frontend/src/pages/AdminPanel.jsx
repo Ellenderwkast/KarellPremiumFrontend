@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import DispatchHistory from '../components/DispatchHistory.jsx';
 // Estado para controlar si el campo de email fue tocado en la orden manual
@@ -143,6 +143,28 @@ const DEFAULT_ADMIN_PREFERENCES = {
   theme: 'light',
   accent: 'indigo',
   design: 'classic'
+};
+
+const getAdminThemeStorageKey = userId => `karell-admin-theme:${userId}`;
+
+const readCachedAdminTheme = userId => {
+  if (!userId || typeof window === 'undefined') return null;
+  try {
+    const theme = window.localStorage.getItem(getAdminThemeStorageKey(userId));
+    return theme === 'dark' || theme === 'light' ? theme : null;
+  } catch (error) {
+    console.warn('No se pudo leer el tema guardado del administrador:', error);
+    return null;
+  }
+};
+
+const cacheAdminTheme = (userId, theme) => {
+  if (!userId || (theme !== 'dark' && theme !== 'light') || typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(getAdminThemeStorageKey(userId), theme);
+  } catch (error) {
+    console.warn('No se pudo guardar el tema local del administrador:', error);
+  }
 };
 
 export default function AdminPanel() {
@@ -1006,31 +1028,47 @@ export default function AdminPanel() {
 
   // Estados generales
   const [loading, setLoading] = useState(true);
-  const [adminPreferences, setAdminPreferences] = useState(DEFAULT_ADMIN_PREFERENCES);
+  const [cachedAdminTheme] = useState(() => readCachedAdminTheme(user?.id));
+  const [adminPreferences, setAdminPreferences] = useState(() => ({
+    ...DEFAULT_ADMIN_PREFERENCES,
+    ...(cachedAdminTheme ? { theme: cachedAdminTheme } : {})
+  }));
+  const [adminPreferencesReady, setAdminPreferencesReady] = useState(() => Boolean(cachedAdminTheme));
   const [adminPreferencesError, setAdminPreferencesError] = useState('');
 
   useEffect(() => {
     let active = true;
+    const cachedTheme = readCachedAdminTheme(user?.id);
+    if (cachedTheme) {
+      setAdminPreferences(current => ({ ...current, theme: cachedTheme }));
+    }
+    setAdminPreferencesReady(Boolean(cachedTheme));
     adminSettingsService.getPreferences()
       .then(response => {
         if (active) {
-          setAdminPreferences({
+          const preferences = {
             ...DEFAULT_ADMIN_PREFERENCES,
             ...(response.data || {})
-          });
+          };
+          cacheAdminTheme(user?.id, preferences.theme);
+          setAdminPreferences(preferences);
+          setAdminPreferencesReady(true);
           setAdminPreferencesError('');
         }
       })
       .catch(error => {
         console.error('Error cargando preferencias del administrador:', error);
-        if (active) setAdminPreferencesError('No se pudieron cargar las preferencias de este administrador.');
+        if (active) {
+          setAdminPreferencesReady(true);
+          setAdminPreferencesError('No se pudieron cargar las preferencias de este administrador.');
+        }
       });
     return () => {
       active = false;
     };
   }, [user?.id]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.body.dataset.adminTheme = adminPreferences.theme;
     return () => {
       delete document.body.dataset.adminTheme;
@@ -1039,10 +1077,13 @@ export default function AdminPanel() {
 
   const saveAdminPreferences = async preferences => {
     const response = await adminSettingsService.updatePreferences(preferences);
-    setAdminPreferences({
+    const savedPreferences = {
       ...DEFAULT_ADMIN_PREFERENCES,
       ...(response.data || {})
-    });
+    };
+    cacheAdminTheme(user?.id, savedPreferences.theme);
+    setAdminPreferences(savedPreferences);
+    setAdminPreferencesReady(true);
     setAdminPreferencesError('');
   };
 
@@ -1681,8 +1722,14 @@ export default function AdminPanel() {
         description="Gestiona productos, pedidos y contenidos de Karell Premium."
         robots="noindex, nofollow"
       />
+      {!adminPreferencesReady && (
+        <div className="admin-preferences-loading" role="status">
+          Cargando preferencias del panel...
+        </div>
+      )}
       <div
         className="admin-panel admin-layout"
+        data-admin-preferences-ready={adminPreferencesReady}
         data-admin-theme={adminPreferences.theme}
         data-admin-accent={adminPreferences.accent}
         data-admin-design={adminPreferences.design}
@@ -2626,9 +2673,8 @@ export default function AdminPanel() {
 
             {activeTab === 'interests' && (
               <div className="tab-content">
-                <div className="content-header">
-                  <h2>Solicitudes por producto agotado</h2>
-                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                <div className="content-header interests-header">
+                  <div className="interests-search-controls">
                     <input
                       type="text"
                       className="search-input interests-search-input"
@@ -2944,7 +2990,6 @@ export default function AdminPanel() {
                     {activeTab === 'orders' && (
                       <div className="tab-content">
                       <div className="content-header orders-header">
-                        <h2>Gestión de Pedidos</h2>
                         <div className="order-filters">
                         <input
                           type="text"

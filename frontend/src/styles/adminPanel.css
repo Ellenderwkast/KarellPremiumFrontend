@@ -2994,3 +2994,131 @@ body[data-admin-theme="dark"] :is(.modal-content, .admin-modal-card, .MuiPaper-r
     margin-top: 0.75rem;
   }
 }
+
+.admin-panel[data-admin-preferences-ready="false"] {
+  display: none;
+}
+
+.admin-preferences-loading {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 1.5rem;
+  color: #475569;
+  background: #f8fafc;
+  font-weight: 650;
+}
+
+.content-header.orders-header {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.orders-header .order-filters {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.content-header.interests-header {
+  justify-content: flex-start;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.interests-search-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: min(100%, 560px);
+}
+
+.interests-search-input {
+  min-height: 38px;
+  padding: 0.45rem 0.85rem;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.05);
+}
+
+.shipment-guide-search-button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary-color);
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+}
+
+.shipment-guide-search-button:hover:not(:disabled) {
+  background: var(--primary-dark);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--primary-color) 25%, transparent);
+}
+
+.shipment-guide-search-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-main .dash-status-card {
+  color: var(--admin-text);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--secondary-color) 14%, var(--admin-surface)),
+    var(--admin-surface)
+  );
+  border-color: color-mix(in srgb, var(--secondary-color) 34%, var(--admin-border));
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-main .dash-status-card :is(.dash-card-title, .dash-status-value) {
+  color: #f8fafc;
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-main .dash-status-card .dash-status-hint {
+  color: #a8b4c5;
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-main .shipment-guide-search-button {
+  background: color-mix(in srgb, var(--primary-color) 82%, #111827);
+  color: #fff;
+  opacity: 1;
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-main .shipment-guide-search-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary-color) 68%, #000);
+}
+
+body[data-admin-theme="dark"] .admin-preferences-loading {
+  color: #e5e7eb;
+  background: #0c1321;
+}
+
+.admin-layout[data-admin-theme="dark"] .interests-search-input {
+  background: var(--admin-surface-muted);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+@media (max-width: 600px) {
+  .interests-search-controls {
+    width: 100%;
+  }
+
+  .interests-search-controls .interests-search-input {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+}

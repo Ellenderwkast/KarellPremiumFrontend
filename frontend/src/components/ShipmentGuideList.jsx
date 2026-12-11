@@ -119,8 +119,8 @@ export default function ShipmentGuideList({ guides, loading, error, onRefresh, o
               disabled={loading}
               autoComplete="off"
             />
-            <button type="submit" className="form-button" disabled={loading} title="Buscar" style={{ padding: '0 16px', height: 36, borderRadius: 8, background: '#e0e7ff', border: 'none', fontWeight: 'bold', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, boxSizing: 'border-box' }}>
-              {loading ? <InlineSpinner size={14} color="#0f172a" /> : null}
+            <button type="submit" className="form-button shipment-guide-search-button" disabled={loading} title="Buscar">
+              {loading ? <InlineSpinner size={14} color="#fff" /> : null}
               Buscar
             </button>
           </form>
