@@ -14,9 +14,6 @@ function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
-  const annRef = useRef(null);
-  const textRef = useRef(null);
-  const [isMarquee, setIsMarquee] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -56,76 +53,8 @@ function Header() {
     };
   }, [userMenuOpen]);
 
-  // Marquee-on-overflow: enable scrolling animation only when text overflows
-  useEffect(() => {
-    const container = annRef.current;
-    const textEl = textRef.current;
-    if (!container || !textEl) return;
-
-    let rafId = null;
-    const update = () => {
-      if (!container || !textEl) return;
-
-      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        container.classList.remove('is-scrolling');
-        setIsMarquee(false);
-        return;
-      }
-
-      // Use the immediate text wrapper width (avoids container padding issues)
-      const textWrapper = textEl.parentElement || container;
-      const cW = textWrapper.clientWidth;
-      const tW = textEl.scrollWidth;
-      if (tW > cW + 6) {
-        const distance = tW - cW;
-        const pxPerSec = 60;
-        const duration = Math.max(6, Math.round((tW / pxPerSec) * 10) / 10);
-        textEl.style.setProperty('--marquee-translate', `-${distance}px`);
-        textEl.style.setProperty('--marquee-duration', `${duration}s`);
-        container.classList.add('is-scrolling');
-        setIsMarquee(true);
-      } else {
-        textEl.style.removeProperty('--marquee-translate');
-        textEl.style.removeProperty('--marquee-duration');
-        container.classList.remove('is-scrolling');
-        setIsMarquee(false);
-      }
-    };
-
-    const onResize = () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(update);
-    };
-
-    // run once and whenever the route changes so marquee re-evaluates on SPA navigation
-    update();
-    window.addEventListener('resize', onResize);
-
-    return () => {
-      window.removeEventListener('resize', onResize);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [location.pathname]);
-
   return (
     <header className="header">
-      {location.pathname !== '/' && (
-        <div
-          className="announcement-bar"
-          role="region"
-          aria-label="Anuncio principal"
-          ref={annRef}
-        >
-          {typeof window !== 'undefined' && (() => {
-            const text = 'Audífonos Bluetooth, Relojes Inteligentes y Accesorios Tecnológicos | Karell Premium';
-            return (
-              <p className="announcement-text" role="heading" aria-level="2">
-                <span className="announcement-inner" ref={textRef}>{text}</span>
-              </p>
-            );
-          })()}
-        </div>
-      )}
       <div className="header-container">
         <div className={`header-content ${menuOpen ? 'is-open' : ''}`}>
           <Link to="/" className="logo" aria-label="Karell Premium inicio">
