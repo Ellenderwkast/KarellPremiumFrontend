@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import DispatchHistory from '../components/DispatchHistory.jsx';
 // Estado para controlar si el campo de email fue tocado en la orden manual
@@ -191,6 +191,7 @@ export default function AdminPanel() {
   const [products, setProducts] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const productFormRef = useRef(null);
   const [saveAlert, setSaveAlert] = useState(null); // { type: 'success'|'error', message: string }
   const [_imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
@@ -853,6 +854,12 @@ export default function AdminPanel() {
       alert('No fue posible abrir el editor. Revisa la consola para más detalles.');
     }
   };
+
+  useEffect(() => {
+    if (!showForm || !editingProduct) return;
+    productFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [showForm, editingProduct]);
+
   // Estados para evitar clicks dobles en acciones de producto
   const [togglingProductId, setTogglingProductId] = useState(null);
   const [deletingProductId, setDeletingProductId] = useState(null);
@@ -2393,7 +2400,7 @@ export default function AdminPanel() {
                           )}
 
                 {showForm && (
-                  <Card className="mui-section admin-product-form-horizontal" sx={{ width: '100%', maxWidth: '100%', margin: '0 0 32px 0', display: 'flex', flexDirection: 'row', alignItems: 'stretch', boxSizing: 'border-box' }}>
+                  <Card ref={productFormRef} className="mui-section admin-product-form-horizontal" sx={{ width: '100%', maxWidth: '100%', margin: '0 0 32px 0', scrollMarginTop: 'calc(var(--admin-header-offset, 3.125rem) + 1rem)', display: 'flex', flexDirection: 'row', alignItems: 'stretch', boxSizing: 'border-box' }}>
                     <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-start' }}>
                       <CardHeader title={editingProduct ? 'Editar Producto' : 'Crear Nuevo Producto'} sx={{ pb: 0 }} />
                       <CardContent sx={{ flex: 1, minWidth: 0 }}>
