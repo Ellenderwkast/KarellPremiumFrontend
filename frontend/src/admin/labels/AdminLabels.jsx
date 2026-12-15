@@ -5,6 +5,7 @@ import JsBarcode from 'jsbarcode';
 import QRCode from 'qrcode';
 import { Barcode, Download, Eye, Pencil, Plus, Printer, Save, Trash2, X } from 'lucide-react';
 import { productLabelService } from '../../services/api';
+import { calculateSymbolLayout } from './labelLayout.js';
 import './adminLabels.css';
 
 const FIELD_LABELS = {
@@ -229,46 +230,49 @@ const drawSymbols = (doc, symbols, x, y, width, scale = 1) => {
     .filter(key => SYMBOL_LABELS[key]);
   if (!active.length) return;
 
-  const gap = 3 * scale;
-  if (width < active.length * 8 * scale + gap * (active.length - 1)) return;
-  const cellWidth = Math.min(16 * scale, (width - gap * (active.length - 1)) / active.length);
+  const layout = calculateSymbolLayout(active, width, scale);
+  if (!layout.rows) return;
   active.forEach((key, index) => {
-    const cellX = x + index * (cellWidth + gap);
-    const centerX = cellX + cellWidth / 2;
+    const column = index % layout.columns;
+    const row = Math.floor(index / layout.columns);
+    const cellX = x + column * (layout.cellWidth + layout.gap);
+    const centerX = cellX + layout.cellWidth / 2;
+    const symbolY = y + row * layout.rowStep;
+    const symbolScale = layout.scale;
     doc.setDrawColor(25);
     doc.setTextColor(15);
-    doc.setLineWidth(0.45 * scale);
+    doc.setLineWidth(0.45 * symbolScale);
 
     if (key === 'weee') {
-      doc.line(centerX - 3 * scale, y - 6 * scale, centerX + 3 * scale, y - 6 * scale);
-      doc.line(centerX - 2 * scale, y - 7 * scale, centerX + 2 * scale, y - 7 * scale);
-      doc.line(centerX - 2.5 * scale, y - 5.3 * scale, centerX - 1.5 * scale, y + 0.2 * scale);
-      doc.line(centerX + 2.5 * scale, y - 5.3 * scale, centerX + 1.5 * scale, y + 0.2 * scale);
-      doc.line(centerX - 1.5 * scale, y + 0.2 * scale, centerX + 1.5 * scale, y + 0.2 * scale);
-      doc.line(centerX - 4 * scale, y - 7.5 * scale, centerX + 4 * scale, y + 1 * scale);
-      doc.line(centerX + 4 * scale, y - 7.5 * scale, centerX - 4 * scale, y + 1 * scale);
+      doc.line(centerX - 3 * symbolScale, symbolY - 6 * symbolScale, centerX + 3 * symbolScale, symbolY - 6 * symbolScale);
+      doc.line(centerX - 2 * symbolScale, symbolY - 7 * symbolScale, centerX + 2 * symbolScale, symbolY - 7 * symbolScale);
+      doc.line(centerX - 2.5 * symbolScale, symbolY - 5.3 * symbolScale, centerX - 1.5 * symbolScale, symbolY + 0.2 * symbolScale);
+      doc.line(centerX + 2.5 * symbolScale, symbolY - 5.3 * symbolScale, centerX + 1.5 * symbolScale, symbolY + 0.2 * symbolScale);
+      doc.line(centerX - 1.5 * symbolScale, symbolY + 0.2 * symbolScale, centerX + 1.5 * symbolScale, symbolY + 0.2 * symbolScale);
+      doc.line(centerX - 4 * symbolScale, symbolY - 7.5 * symbolScale, centerX + 4 * symbolScale, symbolY + 1 * symbolScale);
+      doc.line(centerX + 4 * symbolScale, symbolY - 7.5 * symbolScale, centerX - 4 * symbolScale, symbolY + 1 * symbolScale);
       return;
     }
 
     if (key === 'recycling') {
       const points = [
-        [centerX - 4 * scale, y - 1 * scale, centerX - 1 * scale, y - 7 * scale],
-        [centerX - 1 * scale, y - 7 * scale, centerX + 4 * scale, y - 5 * scale],
-        [centerX + 4 * scale, y - 5 * scale, centerX + 3 * scale, y + 1 * scale],
-        [centerX + 3 * scale, y + 1 * scale, centerX - 4 * scale, y - 1 * scale]
+        [centerX - 4 * symbolScale, symbolY - 1 * symbolScale, centerX - 1 * symbolScale, symbolY - 7 * symbolScale],
+        [centerX - 1 * symbolScale, symbolY - 7 * symbolScale, centerX + 4 * symbolScale, symbolY - 5 * symbolScale],
+        [centerX + 4 * symbolScale, symbolY - 5 * symbolScale, centerX + 3 * symbolScale, symbolY + 1 * symbolScale],
+        [centerX + 3 * symbolScale, symbolY + 1 * symbolScale, centerX - 4 * symbolScale, symbolY - 1 * symbolScale]
       ];
       points.forEach(([x1, y1, x2, y2]) => doc.line(x1, y1, x2, y2));
-      doc.line(centerX - 1 * scale, y - 7 * scale, centerX + 1 * scale, y - 7 * scale);
-      doc.line(centerX + 4 * scale, y - 5 * scale, centerX + 4 * scale, y - 3 * scale);
-      doc.line(centerX - 4 * scale, y - 1 * scale, centerX - 2 * scale, y - 2 * scale);
+      doc.line(centerX - 1 * symbolScale, symbolY - 7 * symbolScale, centerX + 1 * symbolScale, symbolY - 7 * symbolScale);
+      doc.line(centerX + 4 * symbolScale, symbolY - 5 * symbolScale, centerX + 4 * symbolScale, symbolY - 3 * symbolScale);
+      doc.line(centerX - 4 * symbolScale, symbolY - 1 * symbolScale, centerX - 2 * symbolScale, symbolY - 2 * symbolScale);
       return;
     }
 
     const label = SYMBOL_LABELS[key];
     doc.setFont('helvetica', 'bold');
     const fontSize = key === 'ukca' ? 8 : key === 'ce' ? 12 : 9;
-    doc.setFontSize(Math.max(4, fontSize * scale));
-    doc.text(label, centerX, y - scale, { align: 'center' });
+    doc.setFontSize(Math.max(4, fontSize * symbolScale));
+    doc.text(label, centerX, symbolY - symbolScale, { align: 'center' });
   });
 };
 
@@ -298,35 +302,41 @@ const drawLabel = (doc, entry, assets, x, y, width, height) => {
     const headingY = y + margin + 2;
     const model = enabled('showModel') ? fields.model : '';
     const title = enabled('showTitle') ? fields.title : '';
-    const qrSize = qrData ? Math.min(height * 0.52, width * 0.24, contentWidth * 0.32) : 0;
+    const color = enabled('showColor') ? fields.color : '';
+    const qrSize = qrData ? Math.min(height * 0.45, width * 0.24, contentWidth * 0.32) : 0;
     const qrGap = qrData ? Math.max(2, margin * 0.5) : 0;
     const qrX = qrData ? x + width - margin - qrSize : 0;
     const codeWidth = Math.max(0, qrData ? qrX - qrGap - (x + margin) : contentWidth);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7);
-    if (model) {
-      drawText(doc, model, x + margin, headingY, title ? contentWidth * 0.34 : contentWidth, 7, 1, true);
+    let textY = headingY;
+    const metadata = [
+      model ? `Modelo: ${model}` : '',
+      color ? `Color: ${color}` : ''
+    ].filter(Boolean).join(' · ');
+    if (metadata) {
+      textY = drawText(doc, metadata, x + margin, textY, contentWidth, 5.5, 1) + 0.35;
     }
     if (title) {
-      const titleWidth = model ? contentWidth * 0.62 : contentWidth;
-      drawText(doc, title, x + width - margin, headingY, titleWidth, 7, 1, true, 'right');
+      const titleFontSize = width < 65 ? 6.2 : 7;
+      textY = drawText(doc, title, x + margin, textY, contentWidth, titleFontSize, 2, true) + 0.35;
     }
-    if (fields.color && enabled('showColor')) {
-      drawText(doc, fields.color, x + margin, headingY + 3.5, contentWidth, 6, 1);
-    }
+    const codeY = y + height - margin;
+    const barcodeY = Math.max(y + height * 0.43, textY + 0.5);
+    const barcodeHeight = Math.min(height * 0.3, codeY - barcodeY - 1);
     if (barcodeEnabled) {
-      const codeHeight = Math.max(7, height * 0.3);
-      drawBarcode(doc, barcodeDataUrl, x + margin, y + height * 0.43, codeWidth, codeHeight);
+      if (codeWidth > 0 && barcodeHeight > 2) {
+        drawBarcode(doc, barcodeDataUrl, x + margin, barcodeY, codeWidth, barcodeHeight);
+      }
     }
     if (qrData) {
-      doc.addImage(qrData, 'PNG', qrX, y + height * 0.38, qrSize, qrSize);
+      const qrY = Math.min(codeY - qrSize, Math.max(y + height * 0.38, barcodeY));
+      doc.addImage(qrData, 'PNG', qrX, qrY, qrSize, qrSize);
     }
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
-    drawText(doc, item.code, x + margin, y + height - margin, codeWidth, 7, 1, true);
+    drawText(doc, item.code, x + margin, codeY, codeWidth, 7, 1, true);
     if (fields.origin && enabled('showOrigin')) {
       const originAnchor = qrData ? qrX - qrGap : x + width - margin;
-      drawText(doc, `Origen: ${fields.origin}`, originAnchor, y + height - margin, codeWidth, 6, 1, false, 'right');
+      drawText(doc, `Origen: ${fields.origin}`, originAnchor, codeY, codeWidth, 6, 1, false, 'right');
     }
     doc.restoreGraphicsState();
     return;
@@ -335,26 +345,31 @@ const drawLabel = (doc, entry, assets, x, y, width, height) => {
   if (isCombined) {
     const leftX = x + margin;
     const symbolScale = Math.min(1, height / 75);
-    const activeSymbols = Object.values(settings.symbols || {}).some(Boolean);
     const codeY = y + height - margin - 1;
     const maxBarcodeHeight = Math.max(0, codeY - y - margin - 4);
     const barcodeHeight = barcodeEnabled
       ? Math.min(Math.max(7, height * 0.12), maxBarcodeHeight)
       : 0;
     const hasBarcode = barcodeEnabled && barcodeHeight > 2;
-    const symbolRegionHeight = activeSymbols ? 8.5 * symbolScale : 0;
-    const symbolsBarcodeGap = activeSymbols && hasBarcode ? 2.5 : 0;
-    const barcodeStackHeight = (hasBarcode ? barcodeHeight : 0) + symbolRegionHeight + symbolsBarcodeGap;
     const maxQrSize = Math.min(width * 0.36, height * 0.28, contentWidth * 0.42);
-    const qrSize = qrData ? Math.min(maxQrSize, Math.max(18, barcodeStackHeight)) : 0;
+    const qrSize = qrData ? maxQrSize : 0;
     const hasQr = qrSize > 0;
+    const footerContentWidth = Math.max(0, contentWidth - (hasQr ? qrSize + 2 : 0));
+    const activeSymbols = Object.keys(settings.symbols || {}).filter(key => (
+      Boolean(settings.symbols[key]) && Boolean(SYMBOL_LABELS[key])
+    ));
+    const symbolLayout = calculateSymbolLayout(activeSymbols, footerContentWidth, symbolScale);
+    const symbolRegionHeight = symbolLayout.height;
+    const hasSymbols = symbolLayout.rows > 0;
+    const symbolsBarcodeGap = hasSymbols && hasBarcode ? 2.5 : 0;
+    const barcodeStackHeight = (hasBarcode ? barcodeHeight : 0) + symbolRegionHeight + symbolsBarcodeGap;
     const footerHeight = Math.max(barcodeStackHeight, hasQr ? qrSize : 0);
     const footerY = codeY - footerHeight - (hasBarcode ? 2 : 0);
     const stackY = footerY + (footerHeight - barcodeStackHeight) / 2;
     const barcodeY = stackY + symbolRegionHeight + symbolsBarcodeGap;
     const qrX = x + width - margin - qrSize;
     const qrY = footerY + (footerHeight - qrSize) / 2;
-    const symbolsY = activeSymbols ? stackY + (7.5 * symbolScale) : codeY;
+    const symbolsY = hasSymbols ? stackY + (7.5 * symbolLayout.scale) : codeY;
     const textBottomY = footerHeight > 0 ? footerY - 1 : codeY - 1;
     let cursorY = y + margin + 3;
     const drawContent = (text, fontSize, maxLines, bold = false) => {
@@ -396,8 +411,7 @@ const drawLabel = (doc, entry, assets, x, y, width, height) => {
       drawContent(`${label}: ${fields[key]}`, fontSize, maxLines);
     }
     if (hasQr) doc.addImage(qrData, 'PNG', qrX, qrY, qrSize, qrSize);
-    const footerContentWidth = Math.max(0, contentWidth - (hasQr ? qrSize + 2 : 0));
-    if (activeSymbols) drawSymbols(doc, settings.symbols, leftX, symbolsY, footerContentWidth, symbolScale);
+    if (hasSymbols) drawSymbols(doc, settings.symbols, leftX, symbolsY, footerContentWidth, symbolScale);
     if (hasBarcode) {
       drawBarcode(doc, barcodeDataUrl, leftX, barcodeY, footerContentWidth, barcodeHeight);
       const codeTextWidth = hasQr ? footerContentWidth * 0.46 : footerContentWidth;
@@ -421,6 +435,24 @@ const drawLabel = (doc, entry, assets, x, y, width, height) => {
     return;
   }
 
+  const qrSize = qrData ? Math.min(24, height * 0.24, width * 0.25) : 0;
+  const hasQr = qrSize > 0;
+  const footerContentWidth = Math.max(0, contentWidth - (hasQr ? qrSize + margin : 0));
+  const symbolScale = Math.min(1, height / 75);
+  const activeSymbols = Object.keys(settings.symbols || {}).filter(key => (
+    Boolean(settings.symbols[key]) && Boolean(SYMBOL_LABELS[key])
+  ));
+  const symbolLayout = calculateSymbolLayout(activeSymbols, footerContentWidth, symbolScale);
+  const hasSymbols = symbolLayout.rows > 0;
+  const codeY = y + height - margin;
+  const barcodeHeight = barcodeEnabled ? Math.max(8, height * 0.13) : 0;
+  const barcodeY = codeY - barcodeHeight - (barcodeEnabled ? 2 : 0);
+  const symbolsBarcodeGap = hasSymbols && barcodeEnabled ? 2 : 0;
+  const symbolsBottom = barcodeEnabled ? barcodeY - symbolsBarcodeGap : codeY - 1;
+  const symbolsTop = symbolsBottom - symbolLayout.height;
+  const textBottomY = hasSymbols
+    ? Math.min(y + height * 0.67, symbolsTop - 1)
+    : (barcodeEnabled ? barcodeY - 1 : y + height * 0.67);
   let cursorY = y + margin + 4;
   const heading = enabled('showTitle') && fields.title
     ? fields.title
@@ -446,24 +478,34 @@ const drawLabel = (doc, entry, assets, x, y, width, height) => {
     ['warning', 'Advertencia', 'showWarning']
   ];
   for (const [key, label, setting] of dataRows) {
-    if (!enabled(setting) || !fields[key] || cursorY >= y + height * 0.67) continue;
-    cursorY = drawText(doc, `${label}: ${fields[key]}`, x + margin, cursorY, contentWidth, 7, 2) + 1;
+    if (!enabled(setting) || !fields[key] || cursorY >= textBottomY) continue;
+    const availableLines = Math.floor((textBottomY - cursorY) / (7 * 0.42));
+    if (availableLines < 1) continue;
+    const maxLines = Math.min(MULTILINE_FIELDS.has(key) ? 3 : 2, availableLines);
+    cursorY = drawText(doc, `${label}: ${fields[key]}`, x + margin, cursorY, contentWidth, 7, maxLines) + 1;
   }
 
-  if (settings.symbols) drawSymbols(doc, settings.symbols, x + margin, y + height * 0.73, contentWidth);
+  if (hasSymbols) {
+    drawSymbols(
+      doc,
+      settings.symbols,
+      x + margin,
+      symbolsTop + 7.5 * symbolLayout.scale,
+      footerContentWidth,
+      symbolScale
+    );
+  }
 
-  if (qrData) {
-    const qrSize = Math.min(24, height * 0.24, width * 0.25);
+  if (hasQr) {
     doc.addImage(qrData, 'PNG', x + width - qrSize - margin, y + height - qrSize - margin, qrSize, qrSize);
   }
   if (barcodeEnabled) {
-    const qrSize = qrData ? Math.min(24, height * 0.24, width * 0.25) : 0;
-    const barcodeWidth = contentWidth - (qrData ? qrSize + margin : 0);
-    const barcodeY = y + height * 0.77;
-    drawBarcode(doc, barcodeDataUrl, x + margin, barcodeY, barcodeWidth, Math.max(8, height * 0.13));
+    if (footerContentWidth > 0) {
+      drawBarcode(doc, barcodeDataUrl, x + margin, barcodeY, footerContentWidth, barcodeHeight);
+    }
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
-    drawText(doc, item.code, x + margin, y + height - margin, contentWidth, 7, 1, true);
+    drawText(doc, item.code, x + margin, codeY, footerContentWidth, 7, 1, true);
   }
   doc.restoreGraphicsState();
 };
@@ -648,6 +690,9 @@ function AdminLabels() {
         item.id === editingItem.id ? { ...item, fields: response.data.fields } : item
       )));
       setFieldsDraft(response.data.fields);
+      setItemModalOpen(false);
+      setEditingItemIds([]);
+      setEditingItemId('');
       setNotice('Datos de la etiqueta guardados.');
     } catch (saveError) {
       setError(saveError.response?.data?.message || 'No se pudo guardar la etiqueta');

@@ -157,6 +157,56 @@
 
 .mui-variant-title {
   font-weight: 500;
-  margin-bottom: 8px;
   color: #1976d2;
+}
+
+.mui-variant-heading,
+.mui-variant-order-actions {
+  display: flex;
+  align-items: center;
+}
+
+.mui-variant-heading {
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.mui-variant-order-actions {
+  gap: 6px;
+}
+
+.mui-variant-order-btn {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 5px 9px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mui-variant-order-btn:hover:not(:disabled) {
+  border-color: #1976d2;
+  color: #1565c0;
+  background: #eff6ff;
+}
+
+.mui-variant-order-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.mui-variant-stock-status {
+  display: inline-flex;
+  margin-left: 8px;
+  border-radius: 999px;
+  padding: 2px 7px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: middle;
 }

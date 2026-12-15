@@ -67,6 +67,15 @@ import AdminContentsRoutes from './AdminContentsRoutes';
 import AdminLabels from '../admin/labels/AdminLabels';
 import ExperienceCardsAdmin from '../admin/experience/ExperienceCardsAdmin';
 import AdminSettings from '../admin/settings/AdminSettings';
+import DashboardSalesAnalytics from '../admin/analytics/DashboardSalesAnalytics';
+import AdminProfitability from '../admin/analytics/AdminProfitability';
+import {
+  getOrderProductRevenue,
+  getOrderShippingRevenue,
+  getOrderTotalRevenue,
+  getPeriodBounds,
+  RECOGNIZED_SALE_STATUSES
+} from '../admin/analytics/periodUtils';
 import { ContentsDashboard, ContentsList, NewContent, EditContent } from '../admin/contents';
 import { useAuthStore } from '../store/authStore';
 import { adminSettingsService, productService, authService, orderService, productInterestService } from '../services/api';
@@ -192,6 +201,7 @@ export default function AdminPanel() {
     title: '',
     description: '',
     price: '',
+    acquisitionCost: '',
     stock: '',
     sku: '',
     // Campos Coordinadora
@@ -529,7 +539,7 @@ export default function AdminPanel() {
   };
   const handleNewProduct = () => { 
     // reset form data for a new product
-    setFormData({ title: '', description: '', price: '', stock: '', sku: '', coordinadoraType: '', weight: '', declaredValue: '', length: '', width: '', height: '' });
+    setFormData({ title: '', description: '', price: '', acquisitionCost: '', stock: '', sku: '', coordinadoraType: '', weight: '', declaredValue: '', length: '', width: '', height: '' });
     setColorVariants([]);
     setImagePreview(null);
     setAdditionalImageFiles([null, null]);
@@ -644,6 +654,7 @@ export default function AdminPanel() {
         title: formData.title,
         description: formData.description,
         price: formData.price,
+        acquisitionCost: formData.acquisitionCost === '' ? null : formData.acquisitionCost,
         stock: formData.stock,
         sku: formData.sku,
         attributes: nextAttrs
@@ -768,6 +779,13 @@ export default function AdminPanel() {
   const addColorVariant = () => setColorVariants(prev => [...prev, { name: '', hex: '#ffffff', stock: 0, images: [] }]);
   const updateColorVariant = (i, key, val) => setColorVariants(prev => prev.map((v, idx) => idx === i ? { ...v, [key]: val } : v));
   const removeColorVariant = (i) => setColorVariants(prev => prev.filter((_, idx) => idx !== i));
+  const moveColorVariant = (index, direction) => setColorVariants(previous => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= previous.length) return previous;
+    const reordered = [...previous];
+    [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
+    return reordered;
+  });
   const handleEditProduct = (p) => {
     try {
       if (!p) return;
@@ -787,6 +805,7 @@ export default function AdminPanel() {
         title: p?.title || '',
         description: p?.description || '',
         price: p?.price || '',
+        acquisitionCost: p?.acquisitionCost ?? '',
         stock: p?.stock || '',
         sku: p?.sku || '',
         coordinadoraType: attrs.coordinadoraType || attrs.coordinadora?.type || '',
@@ -822,6 +841,7 @@ export default function AdminPanel() {
       // cargar variantes de color si existen (defensivo: ignorar objetos vacíos)
       const variants = Array.isArray(attrs.colorVariants) ? attrs.colorVariants : [];
       setColorVariants(variants.map(v => ({
+        ...v,
         name: v?.name || '',
         hex: v?.hex || '#ffffff',
         stock: v?.stock || 0,
@@ -1495,7 +1515,7 @@ export default function AdminPanel() {
       const displayTitle = variantColor ? `${title} - Color ${variantColor}` : title;
       const quantity = Number(item.quantity || 1);
       const unitPrice = Number(item.price || 0);
-      const lineTotal = unitPrice * quantity;
+      const lineTotal = item.subtotal != null ? Number(item.subtotal) : unitPrice * quantity;
 
       const lines = doc.splitTextToSize(displayTitle, 170);
       const firstLine = lines[0] || displayTitle;
@@ -1565,6 +1585,10 @@ export default function AdminPanel() {
 
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayValue = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const todayBounds = getPeriodBounds('day', todayValue);
+    const weekBounds = getPeriodBounds('week', todayValue);
+    const monthBounds = getPeriodBounds('month', todayValue);
     const startOfNDaysAgo = (daysBack) => {
       const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       d.setDate(d.getDate() - daysBack);
@@ -1573,6 +1597,7 @@ export default function AdminPanel() {
 
     const isNonCancelled = (o) => o?.status !== 'cancelled';
     const nonCancelledOrders = (Array.isArray(orders) ? orders : []).filter(isNonCancelled);
+    const recognizedOrders = nonCancelledOrders.filter(order => RECOGNIZED_SALE_STATUSES.has(order?.status));
 
     const isInRange = (value, start, end) => {
       const d = safeDate(value);
@@ -1580,43 +1605,32 @@ export default function AdminPanel() {
       return d >= start && d < end;
     };
 
-    const weekStart = startOfNDaysAgo(6);
-    const monthStart = startOfNDaysAgo(29);
-    const tomorrowStart = new Date(startOfToday);
-    tomorrowStart.setDate(tomorrowStart.getDate() + 1);
-
-    const ordersInRange = (start, end) => nonCancelledOrders.filter(o => isInRange(o.createdAt, start, end));
-    const todayOrders = ordersInRange(startOfToday, tomorrowStart);
-    const weekOrders = nonCancelledOrders.filter(o => {
-      const d = safeDate(o.createdAt);
-      return d && d >= weekStart;
-    });
-    const monthOrders = nonCancelledOrders.filter(o => {
-      const d = safeDate(o.createdAt);
-      return d && d >= monthStart;
-    });
+    const ordersInRange = (start, end) => recognizedOrders.filter(o => isInRange(o.createdAt, start, end));
+    const todayOrders = ordersInRange(todayBounds.start, todayBounds.end);
+    const weekOrders = ordersInRange(weekBounds.start, weekBounds.end);
+    const monthOrders = ordersInRange(monthBounds.start, monthBounds.end);
 
     const salesToday = todayOrders.length;
     const salesWeek = weekOrders.length;
     const salesMonth = monthOrders.length;
 
-    const salesTodayRevenue = todayOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
-    const salesWeekRevenue = weekOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
-    const salesMonthRevenue = monthOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+    const salesTodayRevenue = todayOrders.reduce((sum, o) => sum + getOrderTotalRevenue(o), 0);
+    const salesWeekRevenue = weekOrders.reduce((sum, o) => sum + getOrderTotalRevenue(o), 0);
+    const salesMonthRevenue = monthOrders.reduce((sum, o) => sum + getOrderTotalRevenue(o), 0);
 
     const shippingToday = todayOrders.length;
     const shippingWeek = weekOrders.length;
     const shippingMonth = monthOrders.length;
-    const shippingTodayRevenue = todayOrders.reduce((sum, o) => sum + (Number(o.shippingCost) || 0), 0);
-    const shippingWeekRevenue = weekOrders.reduce((sum, o) => sum + (Number(o.shippingCost) || 0), 0);
-    const shippingMonthRevenue = monthOrders.reduce((sum, o) => sum + (Number(o.shippingCost) || 0), 0);
+    const shippingTodayRevenue = todayOrders.reduce((sum, o) => sum + getOrderShippingRevenue(o), 0);
+    const shippingWeekRevenue = weekOrders.reduce((sum, o) => sum + getOrderShippingRevenue(o), 0);
+    const shippingMonthRevenue = monthOrders.reduce((sum, o) => sum + getOrderShippingRevenue(o), 0);
 
     // Ingreso solo por productos (sin envío)
-    const productRevenue = nonCancelledOrders.reduce((sum, o) => sum + (Number(o.subtotal) || 0), 0);
+    const productRevenue = recognizedOrders.reduce((sum, o) => sum + getOrderProductRevenue(o), 0);
     // Ingreso solo por envíos
-    const shippingRevenue = nonCancelledOrders.reduce((sum, o) => sum + (Number(o.shippingCost) || 0), 0);
+    const shippingRevenue = recognizedOrders.reduce((sum, o) => sum + getOrderShippingRevenue(o), 0);
     // Ingreso total (productos + envío, para referencia)
-    const totalRevenue = nonCancelledOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+    const totalRevenue = recognizedOrders.reduce((sum, o) => sum + getOrderTotalRevenue(o), 0);
 
     const pendingStatuses = new Set(['pending']);
     const pendingOrders = (Array.isArray(orders) ? orders : []).filter(o => pendingStatuses.has(o.status)).length;
@@ -1639,9 +1653,10 @@ export default function AdminPanel() {
     };
 
     const byChannel = channelDefs.map(ch => {
-      const list = nonCancelledOrders.filter(o => channelKeyOf(o) === ch.key);
-      const revenue = list.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
-      const pending = list.filter(o => pendingStatuses.has(o.status)).length;
+      const channelOrders = nonCancelledOrders.filter(o => channelKeyOf(o) === ch.key);
+      const list = recognizedOrders.filter(o => channelKeyOf(o) === ch.key);
+      const revenue = list.reduce((sum, o) => sum + getOrderTotalRevenue(o), 0);
+      const pending = channelOrders.filter(o => pendingStatuses.has(o.status)).length;
       return { key: ch.key, label: ch.label, orders: list.length, revenue, pending };
     });
 
@@ -1655,7 +1670,7 @@ export default function AdminPanel() {
 
     // Producto menos vendido (por título en items)
     const soldByTitle = new Map();
-    for (const order of nonCancelledOrders) {
+    for (const order of recognizedOrders) {
       const items = Array.isArray(order.items) ? order.items : [];
       for (const item of items) {
         const title = (item.title || item.productTitle || 'Producto').toString();
@@ -1754,6 +1769,13 @@ export default function AdminPanel() {
           >
             <span className="admin-nav-icon" aria-hidden="true"><BarChart3 /></span>
             <span className="admin-nav-label">Dashboard</span>
+          </Link>
+          <Link
+            to="/admin/profitability"
+            className={`admin-nav-btn${location.pathname.startsWith('/admin/profitability') ? ' active' : ''}`}
+          >
+            <span className="admin-nav-icon" aria-hidden="true"><DollarSign /></span>
+            <span className="admin-nav-label">Rentabilidad y ventas</span>
           </Link>
           <Link
             to="/admin/products"
@@ -1897,16 +1919,17 @@ export default function AdminPanel() {
             )}
             {activeTab === 'dashboard' && (
               <div className="admin-dashboard">
+                <DashboardSalesAnalytics orders={orders} />
                 <div className="dash-kpi-grid">
                   <div className="dash-kpi-card dash-kpi-card--primary">
                     <div className="dash-kpi-label">
                       <span className="dash-kpi-icon" aria-hidden="true"><TrendingUp /></span>
-                      Ventas hoy
+                      Ventas cobradas hoy
                     </div>
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.salesToday}</div>
                       <div className="dash-kpi-meta">
-                        ${Number(dashboard.salesTodayRevenue).toLocaleString('es-CO')}
+                        Total cobrado: ${Number(dashboard.salesTodayRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -1914,12 +1937,12 @@ export default function AdminPanel() {
                   <div className="dash-kpi-card dash-kpi-card--success">
                     <div className="dash-kpi-label">
                       <span className="dash-kpi-icon" aria-hidden="true"><TrendingUp /></span>
-                      Ventas semana
+                      Ventas cobradas esta semana
                     </div>
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.salesWeek}</div>
                       <div className="dash-kpi-meta">
-                        ${Number(dashboard.salesWeekRevenue).toLocaleString('es-CO')}
+                        Total cobrado: ${Number(dashboard.salesWeekRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -1927,12 +1950,12 @@ export default function AdminPanel() {
                   <div className="dash-kpi-card dash-kpi-card--info">
                     <div className="dash-kpi-label">
                       <span className="dash-kpi-icon" aria-hidden="true"><TrendingUp /></span>
-                      Ventas mes
+                      Ventas cobradas este mes
                     </div>
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.salesMonth}</div>
                       <div className="dash-kpi-meta">
-                        ${Number(dashboard.salesMonthRevenue).toLocaleString('es-CO')}
+                        Total cobrado: ${Number(dashboard.salesMonthRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -2157,7 +2180,7 @@ export default function AdminPanel() {
                         <tr>
                           <th>Canal</th>
                           <th>Ventas</th>
-                          <th>Ingresos</th>
+                          <th>Total cobrado (incl. envío)</th>
                           <th>Pendientes</th>
                         </tr>
                       </thead>
@@ -2189,6 +2212,15 @@ export default function AdminPanel() {
                   )}
                 </div>
               </div>
+            )}
+
+            {activeTab === 'profitability' && (
+              <AdminProfitability
+                orders={orders}
+                onOrderUpdated={updatedOrder => setOrders(previous => previous.map(order => (
+                  String(order.id) === String(updatedOrder.id) ? { ...order, ...updatedOrder } : order
+                )))}
+              />
             )}
 
             {activeTab === 'audit' && (
@@ -2398,10 +2430,23 @@ export default function AdminPanel() {
                         </Grid>
 
                         {/* Sección: Precios y stock */}
-                        <div className="mui-section-title">Precio y Stock</div>
+                        <div className="mui-section-title">Precio, costo y stock</div>
                         <Grid container spacing={2} className="mui-form-row">
                           <Grid item xs={12} sm={4}>
                             <TextField label="Precio ($ COP)" name="price" type="number" value={formData.price} onChange={handleFormChange} required fullWidth variant="outlined" inputProps={{ min: 0, step: 0.01 }} />
+                          </Grid>
+                          <Grid item xs={12} sm={4}>
+                            <TextField
+                              label="Costo unitario ($ COP)"
+                              name="acquisitionCost"
+                              type="number"
+                              value={formData.acquisitionCost}
+                              onChange={handleFormChange}
+                              fullWidth
+                              variant="outlined"
+                              inputProps={{ min: 0, step: 0.01 }}
+                              helperText="Dato privado para calcular rentabilidad."
+                            />
                           </Grid>
                           <Grid item xs={12} sm={4}>
                             <TextField label="Stock" name="stock" type="number" value={formData.stock} onChange={handleFormChange} required fullWidth variant="outlined" inputProps={{ min: 0, step: 1 }} />
@@ -2467,7 +2512,32 @@ export default function AdminPanel() {
                         )}
                         {colorVariants.map((variant, index) => (
                           <Box key={index} className="mui-variant-card">
-                            <div className="mui-variant-title">Color {index + 1}</div>
+                            <div className="mui-variant-heading">
+                              <div className="mui-variant-title">
+                                Color {index + 1}{variant.name ? ` · ${variant.name}` : ''}
+                                {Number(variant.stock) > 0 && <span className="mui-variant-stock-status">Con stock</span>}
+                              </div>
+                              <div className="mui-variant-order-actions">
+                                <button
+                                  type="button"
+                                  className="mui-variant-order-btn"
+                                  onClick={() => moveColorVariant(index, -1)}
+                                  disabled={index === 0}
+                                  aria-label={`Subir variante ${variant.name || index + 1}`}
+                                >
+                                  Subir
+                                </button>
+                                <button
+                                  type="button"
+                                  className="mui-variant-order-btn"
+                                  onClick={() => moveColorVariant(index, 1)}
+                                  disabled={index === colorVariants.length - 1}
+                                  aria-label={`Bajar variante ${variant.name || index + 1}`}
+                                >
+                                  Bajar
+                                </button>
+                              </div>
+                            </div>
                             <Grid container spacing={2} className="mui-form-row" alignItems="flex-end">
                               <Grid item xs={12} sm={4}>
                                 <TextField label="Nombre del color" value={variant.name} onChange={e => updateColorVariant(index, 'name', e.target.value)} fullWidth />
@@ -2562,6 +2632,7 @@ export default function AdminPanel() {
                               title: '',
                               description: '',
                               price: '',
+                              acquisitionCost: '',
                               stock: '',
                               sku: ''
                             });
@@ -3540,7 +3611,7 @@ export default function AdminPanel() {
                     />
                   </div>
                   <div className="form-group">
-                    <label>Costo de envío</label>
+                    <label>Envío cobrado</label>
                     <input
                       type="text"
                       value={editOrderData.shippingCost}
@@ -3563,16 +3634,21 @@ export default function AdminPanel() {
                 {(editOrderData.sourceChannel || 'web') !== 'web' && (
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Subtotal</label>
+                      <label>Ingreso por productos (calculado)</label>
                       <input
                         type="text"
-                        value={editOrderData.subtotal}
-                        onChange={(e) => setEditOrderData(prev => ({ ...prev, subtotal: e.target.value }))}
+                        value={Math.max(
+                          0,
+                          (Number(String(editOrderData.total).replace(',', '.')) || 0) -
+                            (Number(String(editOrderData.shippingCost).replace(',', '.')) || 0)
+                        )}
+                        readOnly
                         disabled={savingOrderEdit}
                       />
+                      <small className="manual-sale-pricing-note">Total cobrado menos el envío cobrado.</small>
                     </div>
                     <div className="form-group">
-                      <label>Total</label>
+                      <label>Total cobrado (incluye envío)</label>
                       <input
                         type="text"
                         value={editOrderData.total}
@@ -3817,7 +3893,7 @@ export default function AdminPanel() {
                   </div>
 
                   <div className="form-group">
-                    <label>Total (editable) *</label>
+                    <label>Total cobrado (editable) *</label>
                     <input
                       type="number"
                       min="0"
@@ -3828,6 +3904,9 @@ export default function AdminPanel() {
                       required
                       placeholder="Ej: 120000"
                     />
+                    <small className="manual-sale-pricing-note">
+                      Incluye el envío cobrado al cliente. El sistema lo separa del ingreso por productos y distribuye cualquier descuento proporcionalmente.
+                    </small>
                   </div>
                 </div>
 
@@ -3875,7 +3954,7 @@ export default function AdminPanel() {
                     />
                   </div>
                   <div className="form-group">
-                    <label>Costo de envío</label>
+                    <label>Envío cobrado</label>
                     <input
                       type="number"
                       min="0"
@@ -4249,6 +4328,9 @@ export default function AdminPanel() {
                       }
                       const displayTitle = item.title || item.productTitle || product?.title || 'Producto';
                       const displayPrice = item.price != null ? item.price : (product ? product.price : 0);
+                      const lineTotal = item.subtotal != null
+                        ? Number(item.subtotal)
+                        : Number(displayPrice) * Number(item.quantity || 1);
                       return (
                         <div key={item.id || `${item.productId}-${index}`} style={{
                           display: 'grid',
@@ -4283,8 +4365,15 @@ export default function AdminPanel() {
                           </div>
                           <div style={{ textAlign: 'right' }}>
                             <p style={{ margin: 0, fontWeight: '600', color: '#212529', fontSize: '14px' }}>
-                              ${Number(displayPrice).toLocaleString('es-CO')}
+                              ${Number(lineTotal).toLocaleString('es-CO')}
                             </p>
+                            <small style={{ color: '#6c757d' }}>
+                              ${Number(displayPrice).toLocaleString('es-CO')} por unidad
+                              {item.catalogPriceAtSale != null &&
+                                Math.abs(Number(item.catalogPriceAtSale) - Number(displayPrice)) >= 0.01
+                                ? ` · catálogo $${Number(item.catalogPriceAtSale).toLocaleString('es-CO')}`
+                                : ''}
+                            </small>
                           </div>
                         </div>
                       );

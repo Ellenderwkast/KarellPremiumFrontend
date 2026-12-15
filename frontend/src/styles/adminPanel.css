@@ -2683,6 +2683,528 @@ content-header.orders-header .order-filters .filter-select {
   box-shadow: var(--admin-card-shadow);
 }
 
+.dash-sales-analytics,
+.profitability-panel,
+.profitability-kpi,
+.profitability-comparison {
+  color: var(--admin-text, var(--gray-900));
+  background: var(--admin-surface, #fff);
+  border: 1px solid var(--admin-border, var(--gray-200));
+  border-radius: var(--admin-radius, var(--border-radius));
+}
+
+.dash-sales-analytics {
+  padding: 18px;
+}
+
+.dash-sales-analytics-header,
+.profitability-header,
+.profitability-panel > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dash-sales-analytics-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gray-900);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.dash-sales-analytics-header p,
+.profitability-header p,
+.profitability-history > header p {
+  margin: 5px 0 0;
+  color: var(--gray-600);
+  font-size: 0.88rem;
+}
+
+.dash-sales-analytics-filters,
+.profitability-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.dash-sales-analytics-filters label,
+.profitability-filters label {
+  display: grid;
+  gap: 5px;
+  min-width: 125px;
+  color: var(--gray-600);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.dash-sales-analytics-filters select,
+.dash-sales-analytics-filters input,
+.profitability-filters select,
+.profitability-filters input,
+.profitability-expense-editor input {
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid var(--admin-border, var(--gray-300));
+  border-radius: 8px;
+  color: var(--admin-text, var(--gray-900));
+  background: var(--admin-surface-muted, #fff);
+  font: inherit;
+}
+
+.dash-sales-periods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.dash-sales-period-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--admin-border, var(--gray-200));
+  border-radius: 10px;
+  background: var(--admin-surface-muted, #f8fafc);
+}
+
+.dash-sales-period-card.is-current {
+  border-color: color-mix(in srgb, var(--primary-color) 45%, var(--admin-border, #cbd5e1));
+}
+
+.dash-sales-period-card > span,
+.dash-sales-period-card > strong {
+  display: block;
+}
+
+.dash-sales-period-card > span,
+.dash-sales-period-stats small {
+  color: var(--gray-600);
+  font-size: 0.78rem;
+}
+
+.dash-sales-period-card > strong {
+  margin-top: 3px;
+  color: var(--gray-900);
+  font-size: 0.94rem;
+}
+
+.dash-sales-period-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.dash-sales-period-stats div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dash-sales-period-stats b {
+  color: var(--gray-900);
+  overflow-wrap: anywhere;
+}
+
+.dash-sales-comparison {
+  margin: 12px 0;
+  color: var(--gray-700);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.dash-sales-channel-table-wrap,
+.profitability-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.dash-sales-channel-table,
+.profitability-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--admin-text, var(--gray-800));
+  font-size: 0.84rem;
+}
+
+.dash-sales-channel-table th,
+.dash-sales-channel-table td,
+.profitability-table th,
+.profitability-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--admin-border, var(--gray-200));
+  text-align: left;
+  white-space: nowrap;
+}
+
+.dash-sales-channel-table th,
+.profitability-table th {
+  color: var(--gray-600);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.dash-sales-channel-table .is-positive,
+.profitability-comparison .is-positive {
+  color: #15803d;
+}
+
+.dash-sales-channel-table .is-negative,
+.profitability-comparison .is-negative {
+  color: #b91c1c;
+}
+
+.profitability-module {
+  display: grid;
+  gap: 16px;
+  color: var(--admin-text, var(--gray-900));
+}
+
+.profitability-header {
+  align-items: center;
+}
+
+.profitability-eyebrow {
+  color: var(--primary-color);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.profitability-header h1 {
+  margin: 4px 0 0;
+  color: var(--gray-900);
+  font-size: clamp(1.35rem, 2vw, 1.85rem);
+}
+
+.profitability-export-btn,
+.profitability-expense-editor button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 32%, var(--admin-border, #cbd5e1));
+  border-radius: 8px;
+  color: #fff;
+  background: var(--primary-color);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.profitability-export-btn:hover,
+.profitability-expense-editor button:hover:not(:disabled) {
+  background: var(--primary-dark);
+}
+
+.profitability-expense-editor button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.profitability-filters {
+  align-items: end;
+  padding: 14px;
+  border: 1px solid var(--admin-border, var(--gray-200));
+  border-radius: 10px;
+  background: var(--admin-surface, #fff);
+}
+
+.profitability-filters label {
+  min-width: 160px;
+}
+
+.profitability-period-label {
+  margin-left: auto;
+  padding-bottom: 9px;
+  color: var(--gray-600);
+  font-size: 0.82rem;
+}
+
+.profitability-period-label strong {
+  color: var(--gray-900);
+}
+
+.profitability-feedback {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+
+.manual-sale-pricing-note {
+  display: block;
+  margin-top: 5px;
+  color: var(--admin-text, #4b5563);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  opacity: 0.78;
+}
+
+.profitability-feedback.is-error {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.profitability-feedback.is-success {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.profitability-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.profitability-kpi {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  box-shadow: var(--admin-card-shadow, 0 2px 8px rgba(15, 23, 42, 0.05));
+}
+
+.profitability-kpi > span {
+  color: var(--gray-600);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.profitability-kpi > strong {
+  color: var(--gray-900);
+  font-size: clamp(1.1rem, 1.8vw, 1.6rem);
+  overflow-wrap: anywhere;
+}
+
+.profitability-kpi > small {
+  color: var(--gray-600);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.profitability-kpi.is-highlight {
+  border-color: color-mix(in srgb, var(--primary-color) 45%, var(--admin-border, #cbd5e1));
+  background: linear-gradient(140deg, color-mix(in srgb, var(--primary-color) 10%, var(--admin-surface, #fff)), var(--admin-surface, #fff));
+}
+
+.profitability-comparison {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px;
+}
+
+.profitability-comparison div {
+  display: grid;
+  gap: 4px;
+}
+
+.profitability-comparison span {
+  color: var(--gray-600);
+  font-size: 0.77rem;
+}
+
+.profitability-comparison strong {
+  color: var(--gray-900);
+  font-size: 1rem;
+}
+
+.profitability-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.profitability-panel {
+  min-width: 0;
+  padding: 14px;
+}
+
+.profitability-panel > header {
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.profitability-panel > header h2 {
+  margin: 0;
+  color: var(--gray-900);
+  font-size: 1rem;
+}
+
+.profitability-panel > header > div {
+  min-width: 0;
+}
+
+.profitability-history > header {
+  align-items: flex-start;
+}
+
+.profitability-history > header > span {
+  flex-shrink: 0;
+  color: var(--gray-600);
+  font-size: 0.8rem;
+}
+
+.profitability-table td small {
+  display: block;
+  margin-top: 3px;
+  color: var(--gray-600);
+  font-size: 0.74rem;
+}
+
+.profitability-expense-editor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.profitability-expense-editor input {
+  width: 126px;
+  min-width: 105px;
+  min-height: 33px;
+  padding: 5px 7px;
+  font-size: 0.78rem;
+}
+
+.profitability-expense-editor button {
+  min-height: 33px;
+  padding: 5px 8px;
+  font-size: 0.75rem;
+}
+
+.profitability-missing {
+  color: #b45309;
+  font-size: 0.77rem;
+}
+
+.profitability-empty,
+.profitability-history-note {
+  margin: 10px 0 0;
+  color: var(--gray-600);
+  font-size: 0.84rem;
+}
+
+.profitability-history-note {
+  padding: 8px 0 0;
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-product-form-horizontal .mui-variant-card {
+  color: #e2e8f0;
+  background: #1c2739;
+  border-color: #334155;
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-product-form-horizontal .mui-variant-title {
+  color: #93c5fd;
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-product-form-horizontal .mui-variant-order-btn {
+  color: #e2e8f0;
+  background: #1c2739;
+  border-color: #475569;
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-product-form-horizontal .mui-variant-order-btn:hover:not(:disabled) {
+  color: #fff;
+  background: #263347;
+}
+
+.admin-layout[data-admin-theme="dark"] .admin-product-form-horizontal .mui-variant-stock-status {
+  color: #bbf7d0;
+  background: #14532d;
+}
+
+.admin-layout[data-admin-theme="dark"] .dash-sales-channel-table .is-positive,
+.admin-layout[data-admin-theme="dark"] .profitability-comparison .is-positive {
+  color: #86efac;
+}
+
+.admin-layout[data-admin-theme="dark"] .dash-sales-channel-table .is-negative,
+.admin-layout[data-admin-theme="dark"] .profitability-comparison .is-negative {
+  color: #fca5a5;
+}
+
+.admin-layout[data-admin-theme="dark"] .profitability-feedback.is-error {
+  color: #fecaca;
+  background: #3a1c24;
+}
+
+.admin-layout[data-admin-theme="dark"] .profitability-feedback.is-success {
+  color: #bbf7d0;
+  background: #12392e;
+}
+
+.admin-layout[data-admin-theme="dark"] .profitability-missing {
+  color: #fcd34d;
+}
+
+@media (max-width: 1000px) {
+  .profitability-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .dash-sales-analytics-header,
+  .profitability-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dash-sales-periods,
+  .profitability-product-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profitability-period-label {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .dash-sales-analytics {
+    padding: 12px;
+  }
+
+  .dash-sales-analytics-filters,
+  .profitability-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dash-sales-analytics-filters label,
+  .profitability-filters label {
+    min-width: 0;
+  }
+
+  .dash-sales-period-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .profitability-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .profitability-comparison {
+    grid-template-columns: 1fr;
+  }
+
+  .profitability-history > header {
+    flex-direction: column;
+  }
+}
+
 .admin-layout .admin-sidebar-title,
 .admin-layout .tab-content h2,
 .admin-layout .admin-nav-btn.active {

@@ -344,6 +344,7 @@ export const orderService = {
   getById: id => api.get(`/orders/${id}`),
   getGuest: (id, email) => api.get(`/orders/guest/${id}`, { params: { email } }),
   updateStatus: (id, status) => api.patch(`/orders/${id}`, { status }),
+  updateProfitability: (id, operatingExpenses) => api.patch(`/orders/${id}/profitability`, { operatingExpenses }),
   update: (id, data) => api.put(`/orders/${id}`, data),
   delete: (id) => api.delete(`/orders/${id}`)
 };
