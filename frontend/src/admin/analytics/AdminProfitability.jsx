@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, TrendingUp } from 'lucide-react';
+import { Download, Percent, ShoppingCart, TrendingUp, Wallet } from 'lucide-react';
 import { orderService } from '../../services/api';
 import {
   channelKey,
@@ -48,11 +48,9 @@ function AdminProfitability({ orders, products = [], onOrderUpdated }) {
         (channel === 'all' || channelKey(order) === channel);
     };
     const periodOrders = (Array.isArray(orders) ? orders : []).filter(order => matches(order, bounds.start, bounds.end));
-    const previousOrders = (Array.isArray(orders) ? orders : []).filter(order => matches(order, bounds.previousStart, bounds.previousEnd));
     return {
       bounds,
-      current: summarizeProfitabilityOrders(periodOrders, currentProductCosts),
-      previous: summarizeProfitabilityOrders(previousOrders, currentProductCosts)
+      current: summarizeProfitabilityOrders(periodOrders, currentProductCosts)
     };
   }, [orders, period, periodValue, channel, currentProductCosts]);
 
@@ -162,7 +160,6 @@ function AdminProfitability({ orders, products = [], onOrderUpdated }) {
     URL.revokeObjectURL(url);
   };
 
-  const grossDifference = report.current.grossProfit - report.previous.grossProfit;
   const periodInputType = period === 'month' ? 'month' : period === 'year' ? 'number' : 'date';
 
   return (
@@ -226,30 +223,36 @@ function AdminProfitability({ orders, products = [], onOrderUpdated }) {
           {report.current.missingAllocationOrders} pedido(s) no tienen productos suficientes para calcular rentabilidad individual.
         </div>
       )}
-      {report.current.estimatedCostOrders > 0 && (
-        <div className="profitability-feedback is-info" role="status">
-          En {report.current.estimatedCostOrders} pedido(s) se usa el costo unitario actual del producto como referencia porque no existe un costo histórico guardado al momento de la venta.
-        </div>
-      )}
-
       <div className="profitability-kpis">
-        <article className="profitability-kpi">
-          <span>Ventas reconocidas</span>
+        <article className="profitability-kpi is-sales">
+          <div className="profitability-kpi-heading">
+            <span className="profitability-kpi-icon"><ShoppingCart size={18} aria-hidden="true" /></span>
+            <span>Ventas reconocidas</span>
+          </div>
           <strong>{formatCurrency(report.current.revenue)}</strong>
-          <small>{report.current.orderCount} pedidos pagados / enviados / entregados · ingreso de productos, sin envío</small>
+          <small>{report.current.orderCount} pedidos · ingresos por productos, sin envío</small>
         </article>
-        <article className="profitability-kpi">
-          <span>Ganancia bruta calculable</span>
+        <article className="profitability-kpi is-gross">
+          <div className="profitability-kpi-heading">
+            <span className="profitability-kpi-icon"><TrendingUp size={18} aria-hidden="true" /></span>
+            <span>Ganancia bruta calculable</span>
+          </div>
           <strong>{formatCurrency(report.current.grossProfit)}</strong>
-          <small>{report.current.trackedOrders} de {report.current.orderCount} pedidos · margen sin envío</small>
+          <small>{report.current.trackedOrders} de {report.current.orderCount} pedidos con costo registrado</small>
         </article>
-        <article className="profitability-kpi">
-          <span>Margen bruto calculable</span>
+        <article className="profitability-kpi is-margin">
+          <div className="profitability-kpi-heading">
+            <span className="profitability-kpi-icon"><Percent size={18} aria-hidden="true" /></span>
+            <span>Margen bruto calculable</span>
+          </div>
           <strong>{report.current.grossMargin == null ? '—' : `${report.current.grossMargin.toFixed(1)}%`}</strong>
-          <small>Sobre ingresos de productos; excluye el envío</small>
+          <small>Sobre ingresos por productos · envío excluido</small>
         </article>
-        <article className="profitability-kpi is-highlight">
-          <span>Ganancia neta calculable</span>
+        <article className="profitability-kpi is-net">
+          <div className="profitability-kpi-heading">
+            <span className="profitability-kpi-icon"><Wallet size={18} aria-hidden="true" /></span>
+            <span>Ganancia neta calculable</span>
+          </div>
           <strong>{report.current.netProfit == null ? 'Pendiente de datos' : formatCurrency(report.current.netProfit)}</strong>
           <small>
             {report.current.netProfit == null
@@ -258,23 +261,6 @@ function AdminProfitability({ orders, products = [], onOrderUpdated }) {
           </small>
         </article>
       </div>
-
-      <section className="profitability-comparison" aria-label="Comparación con el periodo anterior">
-        <div>
-          <span>Ganancia bruta del periodo anterior</span>
-          <strong>{formatCurrency(report.previous.grossProfit)}</strong>
-        </div>
-        <div>
-          <span>Variación de ganancia bruta</span>
-          <strong className={grossDifference >= 0 ? 'is-positive' : 'is-negative'}>
-            {grossDifference > 0 ? '+' : ''}{formatCurrency(grossDifference)}
-          </strong>
-        </div>
-        <div>
-          <span>Pedidos con costo pendiente</span>
-          <strong>{report.current.missingCostOrders}</strong>
-        </div>
-      </section>
 
       <div className="profitability-product-grid">
         <section className="profitability-panel">
@@ -318,13 +304,31 @@ function AdminProfitability({ orders, products = [], onOrderUpdated }) {
           <div className="profitability-table-wrap">
             <table className="profitability-table">
               <thead>
-                <tr><th>Pedido / fecha</th><th>Canal</th><th>Venta producto</th><th>Costo producto</th><th>Ganancia bruta</th><th>Gastos operativos</th><th>Ganancia neta</th></tr>
+                <tr><th>Pedido / fecha</th><th>Canal</th><th>Producto / cantidad</th><th>Venta producto</th><th>Costo producto</th><th>Ganancia bruta</th><th>Gastos operativos</th><th>Ganancia neta</th></tr>
               </thead>
               <tbody>
                 {report.current.analyzed.slice(0, 100).map(order => (
                   <tr key={order.id}>
                     <td>#{order.id}<small>{parseAdminDate(order.createdAt)?.toLocaleDateString('es-CO') || 'Fecha no disponible'}</small></td>
                     <td>{SALES_CHANNELS.find(item => item.key === channelKey(order))?.label || 'Otro'}</td>
+                    <td className="profitability-history-products">
+                      {order.items.length > 0
+                        ? order.items.map((item, index) => {
+                          const quantity = Number(item.quantity) || 0;
+                          const title = typeof item.title === 'string' && item.title.trim()
+                            ? item.title
+                            : item.productId != null
+                              ? `Producto #${item.productId}`
+                              : 'Producto';
+                          return (
+                            <span className="profitability-history-product" key={`${item.productId || title}-${index}`}>
+                              <strong>{title}</strong>
+                              <small>{quantity} {quantity === 1 ? 'unidad' : 'unidades'}</small>
+                            </span>
+                          );
+                        })
+                        : <span className="profitability-missing">Sin detalle de productos</span>}
+                    </td>
                     <td>{formatCurrency(order.revenue)}</td>
                     <td>
                       {order.costOfGoods == null
