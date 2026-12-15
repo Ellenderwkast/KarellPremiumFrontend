@@ -5,13 +5,12 @@ import {
   channelKey,
   formatCurrency,
   formatPeriodRange,
-  getOrderProductRevenue,
-  getOrderShippingRevenue,
   getPeriodBounds,
   parseAdminDate,
   RECOGNIZED_SALE_STATUSES,
   SALES_CHANNELS
 } from './periodUtils';
+import { summarizeProfitabilityOrders } from './profitabilityUtils';
 
 const todayInputValue = () => {
   const today = new Date();
@@ -19,86 +18,27 @@ const todayInputValue = () => {
 };
 
 const currentMonthValue = () => todayInputValue().slice(0, 7);
-const getItemRevenue = item => {
-  const qty = Number(item?.quantity) || 0;
-  const subtotal = item?.subtotal == null ? Number.NaN : Number(item.subtotal);
-  return Number.isFinite(subtotal) ? subtotal : (Number(item?.price) || 0) * qty;
-};
-
-const analyzeOrder = order => {
-  const items = Array.isArray(order?.items) ? order.items : [];
-  const lineRevenue = items.reduce((sum, item) => sum + getItemRevenue(item), 0);
-  const collectedTotal = Number(order?.total);
-  const hasCollectedTotal = order?.total !== null && order?.total !== undefined && Number.isFinite(collectedTotal);
-  const calculatedRevenue = hasCollectedTotal ? getOrderProductRevenue(order) : lineRevenue;
-  const revenueComplete = Number.isFinite(calculatedRevenue) &&
-    calculatedRevenue >= 0 &&
-    (!hasCollectedTotal || collectedTotal >= getOrderShippingRevenue(order));
-  const revenue = revenueComplete ? calculatedRevenue : 0;
-  const allocationComplete = revenueComplete && Math.abs(lineRevenue - revenue) < 0.02;
-  const costComplete = items.length > 0 && items.every(item => (
-    item?.unitCostAtSale !== null &&
-    item?.unitCostAtSale !== undefined &&
-    Number.isFinite(Number(item.unitCostAtSale)) &&
-    Number(item.unitCostAtSale) >= 0
-  ));
-  const costOfGoods = costComplete
-    ? items.reduce((sum, item) => sum + (Number(item.unitCostAtSale) || 0) * (Number(item.quantity) || 0), 0)
-    : null;
-  const grossProfit = costComplete && revenueComplete ? revenue - costOfGoods : null;
-  const expenses = order?.operatingExpenses == null ? null : Number(order.operatingExpenses);
-  return {
-    ...order,
-    items,
-    revenue,
-    revenueComplete,
-    allocationComplete,
-    costComplete,
-    costOfGoods,
-    grossProfit,
-    expenses,
-    netProfit: grossProfit == null || expenses == null ? null : grossProfit - expenses
-  };
-};
-
-const summarizeOrders = orders => {
-  const analyzed = orders.map(analyzeOrder);
-  const tracked = analyzed.filter(order => order.costComplete && order.revenueComplete);
-  const allFinancialsTracked = analyzed.length > 0 && tracked.length === analyzed.length;
-  const allExpensesRecorded = allFinancialsTracked && tracked.every(order => order.expenses !== null);
-  const revenue = analyzed
-    .filter(order => order.revenueComplete)
-    .reduce((sum, order) => sum + order.revenue, 0);
-  const trackedRevenue = tracked.reduce((sum, order) => sum + order.revenue, 0);
-  const grossProfit = tracked.reduce((sum, order) => sum + order.grossProfit, 0);
-  const netProfit = allExpensesRecorded
-    ? tracked.reduce((sum, order) => sum + order.netProfit, 0)
-    : null;
-  return {
-    analyzed,
-    orderCount: analyzed.length,
-    revenue,
-    trackedRevenue,
-    trackedOrders: tracked.length,
-    missingCostOrders: analyzed.filter(order => !order.costComplete).length,
-    missingRevenueOrders: analyzed.filter(order => !order.revenueComplete).length,
-    missingAllocationOrders: analyzed.filter(order => !order.allocationComplete).length,
-    grossProfit,
-    grossMargin: trackedRevenue > 0 ? (grossProfit / trackedRevenue) * 100 : null,
-    netProfit,
-    missingExpenseOrders: tracked.filter(order => order.expenses === null).length
-  };
-};
 
 const csvCell = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
 
-function AdminProfitability({ orders, onOrderUpdated }) {
+function AdminProfitability({ orders, products = [], onOrderUpdated }) {
   const [period, setPeriod] = useState('month');
   const [periodValue, setPeriodValue] = useState(currentMonthValue);
   const [channel, setChannel] = useState('all');
   const [expenseDrafts, setExpenseDrafts] = useState({});
   const [savingOrderId, setSavingOrderId] = useState(null);
   const [feedback, setFeedback] = useState(null);
+
+  const currentProductCosts = useMemo(() => {
+    const costs = new Map();
+    for (const product of Array.isArray(products) ? products : []) {
+      const cost = Number(product?.acquisitionCost);
+      if (product?.id != null && product.acquisitionCost != null && Number.isFinite(cost) && cost >= 0) {
+        costs.set(String(product.id), cost);
+      }
+    }
+    return costs;
+  }, [products]);
 
   const report = useMemo(() => {
     const bounds = getPeriodBounds(period, periodValue);
@@ -111,10 +51,10 @@ function AdminProfitability({ orders, onOrderUpdated }) {
     const previousOrders = (Array.isArray(orders) ? orders : []).filter(order => matches(order, bounds.previousStart, bounds.previousEnd));
     return {
       bounds,
-      current: summarizeOrders(periodOrders),
-      previous: summarizeOrders(previousOrders)
+      current: summarizeProfitabilityOrders(periodOrders, currentProductCosts),
+      previous: summarizeProfitabilityOrders(previousOrders, currentProductCosts)
     };
-  }, [orders, period, periodValue, channel]);
+  }, [orders, period, periodValue, channel, currentProductCosts]);
 
   const productStats = useMemo(() => {
     const byProduct = new Map();
@@ -133,18 +73,17 @@ function AdminProfitability({ orders, onOrderUpdated }) {
         };
         const quantity = Number(item.quantity) || 0;
         row.units += quantity;
-        if (order.allocationComplete) {
-          row.revenue += getItemRevenue(item);
+        if (order.allocationAvailable) {
+          row.revenue += Number(item.analysisRevenue) || 0;
           row.revenueUnits += quantity;
         }
-        if (order.allocationComplete &&
-            item.unitCostAtSale !== null &&
-            item.unitCostAtSale !== undefined &&
-            Number.isFinite(Number(item.unitCostAtSale))) {
-          const cost = Number(item.unitCostAtSale) * quantity;
+        if (order.allocationAvailable && item.analysisUnitCost !== null &&
+            item.analysisUnitCost !== undefined &&
+            Number.isFinite(Number(item.analysisUnitCost))) {
+          const cost = Number(item.analysisUnitCost) * quantity;
           row.costOfGoods += cost;
           row.costedUnits += quantity;
-          row.grossProfit += getItemRevenue(item) - cost;
+          row.grossProfit += (Number(item.analysisRevenue) || 0) - cost;
         }
         byProduct.set(key, row);
       }
@@ -195,16 +134,21 @@ function AdminProfitability({ orders, onOrderUpdated }) {
   };
 
   const exportReport = () => {
-    const header = ['Pedido', 'Fecha', 'Canal', 'Estado', 'Ingreso por productos', 'Asignación por producto', 'Costo de productos', 'Ganancia bruta', 'Gastos operativos', 'Ganancia neta'];
+    const header = ['Pedido', 'Fecha', 'Canal', 'Estado', 'Ingreso por productos', 'Asignación por producto', 'Costo de productos', 'Origen del costo', 'Ganancia bruta', 'Gastos operativos', 'Ganancia neta'];
     const rows = report.current.analyzed.map(order => [
       order.id,
       order.createdAt,
       SALES_CHANNELS.find(item => item.key === channelKey(order))?.label || 'Otro',
       order.status,
       order.revenue.toFixed(2),
-      order.allocationComplete ? 'Prorrateo registrado' : 'Reparto por producto no disponible',
-      order.costOfGoods == null ? 'Sin costo histórico' : order.costOfGoods.toFixed(2),
-      order.grossProfit == null ? 'Sin costo histórico' : order.grossProfit.toFixed(2),
+      order.allocationComplete ? 'Reparto registrado' : order.allocationEstimated ? 'Prorrateo estimado' : 'Reparto no disponible',
+      order.costOfGoods == null ? 'Costo no disponible' : order.costOfGoods.toFixed(2),
+      order.costOfGoods == null
+        ? 'No disponible'
+        : order.currentCostEstimated
+          ? 'Costo actual del producto'
+          : 'Costo guardado al vender',
+      order.grossProfit == null ? 'Costo no disponible' : order.grossProfit.toFixed(2),
       order.expenses == null ? 'Sin registrar' : order.expenses.toFixed(2),
       order.netProfit == null ? 'No calculable' : order.netProfit.toFixed(2)
     ]);
@@ -272,9 +216,19 @@ function AdminProfitability({ orders, onOrderUpdated }) {
           {report.current.missingRevenueOrders} pedido(s) tienen un total o envío inválido y no se incluyen en las ventas reconocidas ni en la ganancia.
         </div>
       )}
+      {report.current.estimatedAllocationOrders > 0 && (
+        <div className="profitability-feedback is-info" role="status">
+          {report.current.estimatedAllocationOrders} pedido(s) no tienen el reparto guardado por producto. El reporte estima ese reparto proporcionalmente a los precios registrados, sin cambiar el total del pedido.
+        </div>
+      )}
       {report.current.missingAllocationOrders > 0 && (
         <div className="profitability-feedback is-error" role="status">
-          {report.current.missingAllocationOrders} pedido(s) no tienen el ingreso repartido por producto. Su venta total sí se conserva, pero no se incluyen en el análisis de rentabilidad individual por producto.
+          {report.current.missingAllocationOrders} pedido(s) no tienen productos suficientes para calcular rentabilidad individual.
+        </div>
+      )}
+      {report.current.estimatedCostOrders > 0 && (
+        <div className="profitability-feedback is-info" role="status">
+          En {report.current.estimatedCostOrders} pedido(s) se usa el costo unitario actual del producto como referencia porque no existe un costo histórico guardado al momento de la venta.
         </div>
       )}
 
@@ -290,7 +244,7 @@ function AdminProfitability({ orders, onOrderUpdated }) {
           <small>{report.current.trackedOrders} de {report.current.orderCount} pedidos · margen sin envío</small>
         </article>
         <article className="profitability-kpi">
-          <span>Margen bruto registrado</span>
+          <span>Margen bruto calculable</span>
           <strong>{report.current.grossMargin == null ? '—' : `${report.current.grossMargin.toFixed(1)}%`}</strong>
           <small>Sobre ingresos de productos; excluye el envío</small>
         </article>
@@ -372,7 +326,11 @@ function AdminProfitability({ orders, onOrderUpdated }) {
                     <td>#{order.id}<small>{parseAdminDate(order.createdAt)?.toLocaleDateString('es-CO') || 'Fecha no disponible'}</small></td>
                     <td>{SALES_CHANNELS.find(item => item.key === channelKey(order))?.label || 'Otro'}</td>
                     <td>{formatCurrency(order.revenue)}</td>
-                    <td>{order.costOfGoods == null ? <span className="profitability-missing">Sin dato histórico</span> : formatCurrency(order.costOfGoods)}</td>
+                    <td>
+                      {order.costOfGoods == null
+                        ? <span className="profitability-missing">Sin costo registrado</span>
+                        : <>{formatCurrency(order.costOfGoods)}{order.currentCostEstimated && <small className="profitability-cost-note">Costo actual de referencia</small>}</>}
+                    </td>
                     <td>{order.grossProfit == null ? '—' : formatCurrency(order.grossProfit)}</td>
                     <td>
                       <div className="profitability-expense-editor">

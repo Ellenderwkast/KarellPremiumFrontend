@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BarChart3 } from 'lucide-react';
+import { BarChart3, DollarSign, Minus, Package, ShoppingCart, TrendingDown, TrendingUp, Truck } from 'lucide-react';
 import {
   channelKey,
   formatCurrency,
@@ -71,7 +71,8 @@ function DashboardSalesAnalytics({ orders }) {
 
   const periodInputType = period === 'month' ? 'month' : period === 'year' ? 'number' : 'date';
   const revenueChange = analytics.current.revenue - analytics.previous.revenue;
-  const revenueChangeLabel = revenueChange > 0 ? 'subió' : revenueChange < 0 ? 'bajó' : 'se mantuvo';
+  const comparisonDirection = revenueChange > 0 ? 'positive' : revenueChange < 0 ? 'negative' : 'neutral';
+  const comparisonLabel = revenueChange > 0 ? 'Aumentó' : revenueChange < 0 ? 'Disminuyó' : 'Sin variación';
 
   return (
     <section className="dash-sales-analytics" aria-labelledby="dash-sales-analytics-title">
@@ -115,30 +116,71 @@ function DashboardSalesAnalytics({ orders }) {
 
       <div className="dash-sales-periods">
         <article className="dash-sales-period-card is-current">
-          <span>Periodo seleccionado</span>
-          <strong>{formatPeriodRange(analytics.bounds.start, analytics.bounds.end)}</strong>
+          <div className="dash-sales-period-heading">
+            <div>
+              <span>Periodo seleccionado</span>
+              <strong>{formatPeriodRange(analytics.bounds.start, analytics.bounds.end)}</strong>
+            </div>
+            <span className="dash-sales-period-badge is-current">Actual</span>
+          </div>
           <div className="dash-sales-period-stats">
-            <div><small>Pedidos</small><b>{analytics.current.orders}</b></div>
-            <div><small>Total cobrado · incluye envío</small><b>{formatCurrency(analytics.current.revenue)}</b></div>
-            <div><small>Ingreso por productos · sin envío</small><b>{formatCurrency(analytics.current.productsRevenue)}</b></div>
-            <div><small>Envío cobrado · separado</small><b>{formatCurrency(analytics.current.shippingRevenue)}</b></div>
+            <div className="dash-sales-period-stat is-orders">
+              <span className="dash-sales-period-stat-icon"><ShoppingCart size={17} aria-hidden="true" /></span>
+              <span><small>Pedidos</small><b>{analytics.current.orders}</b></span>
+            </div>
+            <div className="dash-sales-period-stat is-total">
+              <span className="dash-sales-period-stat-icon"><DollarSign size={17} aria-hidden="true" /></span>
+              <span><small>Total cobrado <em>incluye envío</em></small><b>{formatCurrency(analytics.current.revenue)}</b></span>
+            </div>
+            <div className="dash-sales-period-stat is-products">
+              <span className="dash-sales-period-stat-icon"><Package size={17} aria-hidden="true" /></span>
+              <span><small>Ingreso por productos <em>sin envío</em></small><b>{formatCurrency(analytics.current.productsRevenue)}</b></span>
+            </div>
+            <div className="dash-sales-period-stat is-shipping">
+              <span className="dash-sales-period-stat-icon"><Truck size={17} aria-hidden="true" /></span>
+              <span><small>Envío cobrado <em>separado</em></small><b>{formatCurrency(analytics.current.shippingRevenue)}</b></span>
+            </div>
           </div>
         </article>
         <article className="dash-sales-period-card">
-          <span>Periodo anterior</span>
-          <strong>{formatPeriodRange(analytics.bounds.previousStart, analytics.bounds.previousEnd)}</strong>
+          <div className="dash-sales-period-heading">
+            <div>
+              <span>Periodo anterior</span>
+              <strong>{formatPeriodRange(analytics.bounds.previousStart, analytics.bounds.previousEnd)}</strong>
+            </div>
+            <span className="dash-sales-period-badge">Comparación</span>
+          </div>
           <div className="dash-sales-period-stats">
-            <div><small>Pedidos</small><b>{analytics.previous.orders}</b></div>
-            <div><small>Total cobrado · incluye envío</small><b>{formatCurrency(analytics.previous.revenue)}</b></div>
-            <div><small>Ingreso por productos · sin envío</small><b>{formatCurrency(analytics.previous.productsRevenue)}</b></div>
-            <div><small>Envío cobrado · separado</small><b>{formatCurrency(analytics.previous.shippingRevenue)}</b></div>
+            <div className="dash-sales-period-stat is-orders">
+              <span className="dash-sales-period-stat-icon"><ShoppingCart size={17} aria-hidden="true" /></span>
+              <span><small>Pedidos</small><b>{analytics.previous.orders}</b></span>
+            </div>
+            <div className="dash-sales-period-stat is-total">
+              <span className="dash-sales-period-stat-icon"><DollarSign size={17} aria-hidden="true" /></span>
+              <span><small>Total cobrado <em>incluye envío</em></small><b>{formatCurrency(analytics.previous.revenue)}</b></span>
+            </div>
+            <div className="dash-sales-period-stat is-products">
+              <span className="dash-sales-period-stat-icon"><Package size={17} aria-hidden="true" /></span>
+              <span><small>Ingreso por productos <em>sin envío</em></small><b>{formatCurrency(analytics.previous.productsRevenue)}</b></span>
+            </div>
+            <div className="dash-sales-period-stat is-shipping">
+              <span className="dash-sales-period-stat-icon"><Truck size={17} aria-hidden="true" /></span>
+              <span><small>Envío cobrado <em>separado</em></small><b>{formatCurrency(analytics.previous.shippingRevenue)}</b></span>
+            </div>
           </div>
         </article>
       </div>
 
-      <p className="dash-sales-comparison" role="status">
-        Las ventas {revenueChangeLabel} {formatCurrency(Math.abs(revenueChange))} frente al periodo anterior.
-      </p>
+      <div className={`dash-sales-comparison is-${comparisonDirection}`} role="status">
+        <span className="dash-sales-comparison-icon" aria-hidden="true">
+          {revenueChange > 0 ? <TrendingUp size={21} /> : revenueChange < 0 ? <TrendingDown size={21} /> : <Minus size={21} />}
+        </span>
+        <span className="dash-sales-comparison-copy">
+          <small>Variación del total cobrado</small>
+          <strong>{comparisonLabel} {formatCurrency(Math.abs(revenueChange))}</strong>
+          <em>Frente al periodo anterior · incluye envío</em>
+        </span>
+      </div>
 
       <div className="dash-sales-channel-table-wrap">
         <table className="dash-sales-channel-table">

@@ -24,21 +24,28 @@ export const getOrderShippingRevenue = order => {
 };
 
 export const getOrderProductRevenue = order => {
+  const subtotal = Number(order?.subtotal);
   const total = Number(order?.total);
   const shipping = getOrderShippingRevenue(order);
+  if (hasNumericValue(order?.subtotal) && subtotal >= 0 &&
+      (subtotal > 0 || !hasNumericValue(order?.total) || total <= shipping)) {
+    return Math.round((subtotal + Number.EPSILON) * 100) / 100;
+  }
   if (hasNumericValue(order?.total) && total >= shipping) {
     return Math.round((total - shipping + Number.EPSILON) * 100) / 100;
   }
-
-  const subtotal = Number(order?.subtotal);
   return hasNumericValue(order?.subtotal) && subtotal >= 0 ? subtotal : 0;
 };
 
 export const getOrderTotalRevenue = order => {
   const total = Number(order?.total);
-  return hasNumericValue(order?.total) && total >= 0
+  const combinedRevenue = getOrderProductRevenue(order) + getOrderShippingRevenue(order);
+  return hasNumericValue(order?.total) &&
+      total >= 0 &&
+      (total > 0 || combinedRevenue === 0) &&
+      total + 0.01 >= combinedRevenue
     ? total
-    : getOrderProductRevenue(order) + getOrderShippingRevenue(order);
+    : combinedRevenue;
 };
 
 export const parseAdminDate = value => {

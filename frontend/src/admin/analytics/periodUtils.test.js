@@ -9,16 +9,19 @@ import {
 } from './periodUtils.js';
 
 describe('Dashboard sales calculations', () => {
-  it('uses the collected total and separates shipping from product revenue', () => {
-    const order = { total: 120000, shippingCost: 8000, subtotal: 99999 };
+  it('uses the product subtotal as revenue and keeps shipping separate from the collected total', () => {
+    const order = { total: 128000, shippingCost: 8000, subtotal: 120000 };
 
-    assert.equal(getOrderTotalRevenue(order), 120000);
-    assert.equal(getOrderProductRevenue(order), 112000);
+    assert.equal(getOrderTotalRevenue(order), 128000);
+    assert.equal(getOrderProductRevenue(order), 120000);
     assert.equal(getOrderShippingRevenue(order), 8000);
   });
 
-  it('falls back to the stored product subtotal if collected totals are inconsistent', () => {
+  it('prefers the explicit product subtotal and falls back to legacy totals when absent', () => {
     assert.equal(getOrderProductRevenue({ total: 5000, shippingCost: 8000, subtotal: 4200 }), 4200);
+    assert.equal(getOrderProductRevenue({ total: 120000, shippingCost: 8000 }), 112000);
+    assert.equal(getOrderTotalRevenue({ subtotal: 30000, shippingCost: 8000 }), 38000);
+    assert.equal(getOrderTotalRevenue({ total: 30000, subtotal: 30000, shippingCost: 8000 }), 38000);
   });
 
   it('recognizes processing sales but excludes pending orders', () => {

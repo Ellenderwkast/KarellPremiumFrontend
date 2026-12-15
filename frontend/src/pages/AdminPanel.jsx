@@ -131,6 +131,11 @@ const getSalesChannelLabel = (channel) => {
   return labels[normalizedChannel] || normalizedChannel.replace(/_/g, ' ');
 };
 
+const isManualProductRevenueOrder = order => (
+  (order?.sourceChannel || 'web') !== 'web' ||
+  (Array.isArray(order?.items) && order.items.some(item => item?.revenueAllocationMethod === 'manual_total_proportional'))
+);
+
 const resolveInvoiceProductTitle = (item, index, products) => {
   const candidates = [
     item?.title,
@@ -257,8 +262,7 @@ export default function AdminPanel() {
     paymentReference: '',
     sourceChannel: 'web',
     orderDate: toColombiaDateInputValue(),
-    subtotal: '',
-    total: ''
+    subtotal: ''
   });
   const [savingOrderEdit, setSavingOrderEdit] = useState(false);
   // --- Paginación y constantes ---
@@ -1016,7 +1020,7 @@ export default function AdminPanel() {
     customerName: '',
     customerEmail: '',
     customerPhone: '',
-    total: '',
+    subtotal: '',
     status: 'paid',
     paymentMethod: 'other',
     paymentReference: '',
@@ -1139,7 +1143,7 @@ export default function AdminPanel() {
       customerName: '',
       customerEmail: '',
       customerPhone: '',
-      total: '',
+      subtotal: '',
       status: 'paid',
       paymentMethod: 'other',
       paymentReference: '',
@@ -1201,9 +1205,9 @@ export default function AdminPanel() {
         }))
         .filter(r => r.productId && r.quantity > 0);
 
-      const totalNumber = Number(String(manualOrderData.total || '').replace(',', '.'));
-      if (!Number.isFinite(totalNumber) || totalNumber < 0) {
-        alert('Total inválido');
+      const subtotalNumber = Number(String(manualOrderData.subtotal || '').replace(',', '.'));
+      if (!Number.isFinite(subtotalNumber) || subtotalNumber < 0) {
+        alert('Subtotal de productos inválido');
         return;
       }
       const shippingCostNumber = manualOrderData.shippingCost !== ''
@@ -1228,7 +1232,7 @@ export default function AdminPanel() {
         // para evitar que el backend lo reemplace automáticamente con el correo del admin.
         customerEmail: manualCustomerEmail !== '' ? manualCustomerEmail : '',
         customerPhone: (manualOrderData.customerPhone || '').trim() || null,
-        total: totalNumber,
+        subtotal: subtotalNumber,
         status: manualOrderData.status,
         paymentMethod: manualOrderData.paymentMethod || null,
         paymentReference: (manualOrderData.paymentReference || '').trim() || null,
@@ -1277,8 +1281,7 @@ export default function AdminPanel() {
       paymentReference: order?.paymentReference || '',
       sourceChannel: (order?.sourceChannel || 'web').toString(),
       orderDate: toColombiaDateInputValue(order?.createdAt),
-      subtotal: order?.subtotal != null ? String(order.subtotal) : '',
-      total: order?.total != null ? String(order.total) : ''
+      subtotal: String(getOrderProductRevenue(order))
     });
     // Inicializar productos del pedido para edición
     setEditOrderItems(
@@ -1361,7 +1364,7 @@ export default function AdminPanel() {
         payload.shippingCost = sc;
       }
 
-      if (channel !== 'web') {
+      if (channel !== 'web' || isManualProductRevenueOrder(editingOrder)) {
         if (editOrderData.subtotal !== '') {
           const st = Number(String(editOrderData.subtotal).replace(',', '.'));
           if (!Number.isFinite(st) || st < 0) {
@@ -1369,14 +1372,6 @@ export default function AdminPanel() {
             return;
           }
           payload.subtotal = st;
-        }
-        if (editOrderData.total !== '') {
-          const tt = Number(String(editOrderData.total).replace(',', '.'));
-          if (!Number.isFinite(tt) || tt < 0) {
-            alert('Total inválido');
-            return;
-          }
-          payload.total = tt;
         }
       }
 
@@ -1625,9 +1620,10 @@ export default function AdminPanel() {
     const salesWeekRevenue = weekOrders.reduce((sum, o) => sum + getOrderTotalRevenue(o), 0);
     const salesMonthRevenue = monthOrders.reduce((sum, o) => sum + getOrderTotalRevenue(o), 0);
 
-    const shippingToday = todayOrders.length;
-    const shippingWeek = weekOrders.length;
-    const shippingMonth = monthOrders.length;
+    const ordersWithShipping = periodOrders => periodOrders.filter(order => getOrderShippingRevenue(order) > 0).length;
+    const shippingToday = ordersWithShipping(todayOrders);
+    const shippingWeek = ordersWithShipping(weekOrders);
+    const shippingMonth = ordersWithShipping(monthOrders);
     const shippingTodayRevenue = todayOrders.reduce((sum, o) => sum + getOrderShippingRevenue(o), 0);
     const shippingWeekRevenue = weekOrders.reduce((sum, o) => sum + getOrderShippingRevenue(o), 0);
     const shippingMonthRevenue = monthOrders.reduce((sum, o) => sum + getOrderShippingRevenue(o), 0);
@@ -1926,7 +1922,6 @@ export default function AdminPanel() {
             )}
             {activeTab === 'dashboard' && (
               <div className="admin-dashboard">
-                <DashboardSalesAnalytics orders={orders} />
                 <div className="dash-kpi-grid">
                   <div className="dash-kpi-card dash-kpi-card--primary">
                     <div className="dash-kpi-label">
@@ -1936,7 +1931,7 @@ export default function AdminPanel() {
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.salesToday}</div>
                       <div className="dash-kpi-meta">
-                        Total cobrado: ${Number(dashboard.salesTodayRevenue).toLocaleString('es-CO')}
+                        Total cobrado · incluye envío: ${Number(dashboard.salesTodayRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -1949,7 +1944,7 @@ export default function AdminPanel() {
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.salesWeek}</div>
                       <div className="dash-kpi-meta">
-                        Total cobrado: ${Number(dashboard.salesWeekRevenue).toLocaleString('es-CO')}
+                        Total cobrado · incluye envío: ${Number(dashboard.salesWeekRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -1962,7 +1957,7 @@ export default function AdminPanel() {
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.salesMonth}</div>
                       <div className="dash-kpi-meta">
-                        Total cobrado: ${Number(dashboard.salesMonthRevenue).toLocaleString('es-CO')}
+                        Total cobrado · incluye envío: ${Number(dashboard.salesMonthRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -1970,12 +1965,13 @@ export default function AdminPanel() {
                   <div className="dash-kpi-card dash-kpi-card--featured">
                     <div className="dash-kpi-label">
                       <span className="dash-kpi-icon" aria-hidden="true"><DollarSign /></span>
-                      Ingresos productos
+                      Ingresos por productos
                     </div>
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">
                         ${Number(dashboard.productRevenue).toLocaleString('es-CO')}
                       </div>
+                      <div className="dash-kpi-meta">Sin envío</div>
                     </div>
                   </div>
                 </div>
@@ -1989,7 +1985,7 @@ export default function AdminPanel() {
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.shippingToday}</div>
                       <div className="dash-kpi-meta">
-                        ${Number(dashboard.shippingTodayRevenue).toLocaleString('es-CO')}
+                        Envío cobrado · separado: ${Number(dashboard.shippingTodayRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -2002,7 +1998,7 @@ export default function AdminPanel() {
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.shippingWeek}</div>
                       <div className="dash-kpi-meta">
-                        ${Number(dashboard.shippingWeekRevenue).toLocaleString('es-CO')}
+                        Envío cobrado · separado: ${Number(dashboard.shippingWeekRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -2015,7 +2011,7 @@ export default function AdminPanel() {
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.shippingMonth}</div>
                       <div className="dash-kpi-meta">
-                        ${Number(dashboard.shippingMonthRevenue).toLocaleString('es-CO')}
+                        Envío cobrado · separado: ${Number(dashboard.shippingMonthRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -2023,15 +2019,18 @@ export default function AdminPanel() {
                   <div className="dash-kpi-card dash-kpi-card--secondary">
                     <div className="dash-kpi-label">
                       <span className="dash-kpi-icon" aria-hidden="true"><Truck /></span>
-                      Ingresos envíos
+                      Ingresos por envíos
                     </div>
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">
                         ${Number(dashboard.shippingRevenue).toLocaleString('es-CO')}
                       </div>
+                      <div className="dash-kpi-meta">Envío separado del ingreso por productos</div>
                     </div>
                   </div>
                 </div>
+
+                <DashboardSalesAnalytics orders={orders} />
 
                 <div className="dash-chart-card">
                   <div className="dash-card-header">
@@ -2224,6 +2223,7 @@ export default function AdminPanel() {
             {activeTab === 'profitability' && (
               <AdminProfitability
                 orders={orders}
+                products={products}
                 onOrderUpdated={updatedOrder => setOrders(previous => previous.map(order => (
                   String(order.id) === String(updatedOrder.id) ? { ...order, ...updatedOrder } : order
                 )))}
@@ -3638,30 +3638,32 @@ export default function AdminPanel() {
                   />
                 </div>
 
-                {(editOrderData.sourceChannel || 'web') !== 'web' && (
+                {((editOrderData.sourceChannel || 'web') !== 'web' || isManualProductRevenueOrder(editingOrder)) && (
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Ingreso por productos (calculado)</label>
+                      <label>Subtotal de productos (editable)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={editOrderData.subtotal}
+                        onChange={(e) => setEditOrderData(prev => ({ ...prev, subtotal: e.target.value }))}
+                        disabled={savingOrderEdit}
+                      />
+                      <small className="manual-sale-pricing-note">Es el ingreso por productos; el envío se suma por separado.</small>
+                    </div>
+                    <div className="form-group">
+                      <label>Total cobrado al cliente</label>
                       <input
                         type="text"
-                        value={Math.max(
-                          0,
-                          (Number(String(editOrderData.total).replace(',', '.')) || 0) -
-                            (Number(String(editOrderData.shippingCost).replace(',', '.')) || 0)
-                        )}
+                        value={`$${(
+                          (Number(String(editOrderData.subtotal).replace(',', '.')) || 0) +
+                          (Number(String(editOrderData.shippingCost).replace(',', '.')) || 0)
+                        ).toLocaleString('es-CO', { maximumFractionDigits: 2 })}`}
                         readOnly
                         disabled={savingOrderEdit}
                       />
-                      <small className="manual-sale-pricing-note">Total cobrado menos el envío cobrado.</small>
-                    </div>
-                    <div className="form-group">
-                      <label>Total cobrado (incluye envío)</label>
-                      <input
-                        type="text"
-                        value={editOrderData.total}
-                        onChange={(e) => setEditOrderData(prev => ({ ...prev, total: e.target.value }))}
-                        disabled={savingOrderEdit}
-                      />
+                      <small className="manual-sale-pricing-note">Productos + envío cobrado.</small>
                     </div>
                   </div>
                 )}
@@ -3900,20 +3902,33 @@ export default function AdminPanel() {
                   </div>
 
                   <div className="form-group">
-                    <label>Total cobrado (editable) *</label>
+                    <label>Subtotal de productos (editable) *</label>
                     <input
                       type="number"
                       min="0"
                       step="0.01"
-                      value={manualOrderData.total}
-                      onChange={(e) => setManualOrderData(prev => ({ ...prev, total: e.target.value }))}
+                      value={manualOrderData.subtotal}
+                      onChange={(e) => setManualOrderData(prev => ({ ...prev, subtotal: e.target.value }))}
                       disabled={creatingManualOrder}
                       required
-                      placeholder="Ej: 120000"
+                      placeholder="Ej: 30000"
                     />
                     <small className="manual-sale-pricing-note">
-                      Incluye el envío cobrado al cliente. El sistema lo separa del ingreso por productos y distribuye cualquier descuento proporcionalmente.
+                      Ingresa el precio final de los productos. Si aplicaste descuento, registra aquí el subtotal ya descontado.
                     </small>
+                  </div>
+                  <div className="form-group">
+                    <label>Total cobrado al cliente</label>
+                    <input
+                      type="text"
+                      value={`$${(
+                        (Number(String(manualOrderData.subtotal).replace(',', '.')) || 0) +
+                        (Number(String(manualOrderData.shippingCost).replace(',', '.')) || 0)
+                      ).toLocaleString('es-CO', { maximumFractionDigits: 2 })}`}
+                      readOnly
+                      disabled={creatingManualOrder}
+                    />
+                    <small className="manual-sale-pricing-note">Subtotal de productos + envío cobrado.</small>
                   </div>
                 </div>
 
