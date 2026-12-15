@@ -295,8 +295,19 @@ export const authService = {
   loginWithGoogle: credential => api.post('/auth/google', { credential })
 };
 
+let productListRequest = null;
+
+const getAllProducts = () => {
+  if (!productListRequest) {
+    productListRequest = api.get('/products').finally(() => {
+      productListRequest = null;
+    });
+  }
+  return productListRequest;
+};
+
 export const productService = {
-  getAll: () => api.get('/products'),
+  getAll: getAllProducts,
   getAllAdmin: () => api.get('/products/admin'),
   getById: slugOrId => api.get(`/products/${slugOrId}`),
   getByIdAdmin: id => api.get(`/products/admin/${id}`),
