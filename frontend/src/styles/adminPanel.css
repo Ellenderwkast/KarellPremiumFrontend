@@ -858,6 +858,13 @@ textarea[name="description"], .product-description-textarea {
   text-overflow: ellipsis;
 }
 
+.product-category-admin {
+  margin: 0.1rem 0 0.45rem;
+  color: var(--gray-500);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
 .product-admin-info .price {
   font-size: 1.3rem;
   font-weight: 700;

@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Image, Moon, Palette, RotateCcw, Sun, Upload } from 'lucide-react';
+import { FileText, Image, Moon, Palette, Pencil, RotateCcw, ShieldCheck, Sun, Upload, X } from 'lucide-react';
 import { adminSettingsService } from '../../services/api';
+import WysiwygEditor from '../contents/WysiwygEditor';
+import { privacyPolicyText, termsOfServiceText } from '../../legal/legalDocumentContent';
+import { legalTextToHtml, sanitizeLegalHtml } from '../../utils/legalContentUtils';
 import './adminSettings.css';
+import '../contents/contentForm.css';
 
 const ACCENTS = [
   { id: 'indigo', label: 'Azul índigo', color: '#4f46e5' },
@@ -17,6 +21,20 @@ const DESIGNS = [
   { id: 'modern', label: 'Moderno', description: 'Contraste y estructura definida' }
 ];
 
+const LEGAL_DOCUMENT_LABELS = {
+  terms: 'Términos de servicio',
+  privacy: 'Política de privacidad'
+};
+const today = new Date().toLocaleDateString('es-CO', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric'
+});
+const DEFAULT_LEGAL_CONTENT = {
+  terms: legalTextToHtml(termsOfServiceText, today),
+  privacy: legalTextToHtml(privacyPolicyText, today)
+};
+
 function AdminSettings({ preferences, onSavePreferences }) {
   const [draft, setDraft] = useState(preferences);
   const [background, setBackground] = useState(null);
@@ -24,6 +42,12 @@ function AdminSettings({ preferences, onSavePreferences }) {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
+  const [legalContent, setLegalContent] = useState(DEFAULT_LEGAL_CONTENT);
+  const [legalUpdatedAt, setLegalUpdatedAt] = useState(null);
+  const [loadingLegal, setLoadingLegal] = useState(true);
+  const [editingDocument, setEditingDocument] = useState(null);
+  const [legalDraft, setLegalDraft] = useState('');
+  const [savingLegal, setSavingLegal] = useState(false);
 
   useEffect(() => {
     setDraft(preferences);
@@ -41,6 +65,31 @@ function AdminSettings({ preferences, onSavePreferences }) {
       })
       .finally(() => {
         if (active) setLoadingBackground(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    adminSettingsService.getLegalContent()
+      .then(response => {
+        if (!active || !response.data) return;
+        setLegalContent(previous => ({
+          terms: response.data.terms ? sanitizeLegalHtml(response.data.terms) : previous.terms,
+          privacy: response.data.privacy ? sanitizeLegalHtml(response.data.privacy) : previous.privacy
+        }));
+        setLegalUpdatedAt(response.data.updatedAt || null);
+      })
+      .catch(error => {
+        console.error('Error cargando los documentos legales en configuración:', error);
+        if (active) {
+          setMessage({ type: 'error', text: 'No se pudieron cargar los documentos legales guardados.' });
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingLegal(false);
       });
     return () => {
       active = false;
@@ -108,6 +157,45 @@ function AdminSettings({ preferences, onSavePreferences }) {
     } finally {
       setUploading(false);
     }
+  };
+
+  const openLegalEditor = document => {
+    setEditingDocument(document);
+    setLegalDraft(sanitizeLegalHtml(legalContent[document]));
+  };
+
+  const saveLegalDocument = async () => {
+    if (!editingDocument) return;
+    const safeContent = sanitizeLegalHtml(legalDraft);
+    if (!safeContent.replace(/<[^>]*>/g, '').trim()) {
+      setMessage({ type: 'error', text: 'El documento no puede quedar vacío.' });
+      return;
+    }
+    if (safeContent.length > 80000 || new Blob([safeContent]).size > 90 * 1024) {
+      setMessage({ type: 'error', text: 'El documento supera el límite de 80.000 caracteres o 90 KB.' });
+      return;
+    }
+
+    setSavingLegal(true);
+    setMessage(null);
+    try {
+      const response = await adminSettingsService.updateLegalContent(editingDocument, safeContent);
+      setLegalContent(previous => ({ ...previous, [editingDocument]: response.data[editingDocument] || safeContent }));
+      setLegalUpdatedAt(response.data.updatedAt || new Date().toISOString());
+      setEditingDocument(null);
+      setMessage({ type: 'success', text: `${LEGAL_DOCUMENT_LABELS[editingDocument]} guardados correctamente.` });
+    } catch (error) {
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.message || `No se pudo guardar ${LEGAL_DOCUMENT_LABELS[editingDocument].toLowerCase()}.`
+      });
+    } finally {
+      setSavingLegal(false);
+    }
+  };
+
+  const closeLegalEditor = () => {
+    if (!savingLegal) setEditingDocument(null);
   };
 
   return (
@@ -241,6 +329,80 @@ function AdminSettings({ preferences, onSavePreferences }) {
         </div>
         <small>Imágenes JPG, PNG o WebP y videos MP4 o WebM, máximo 100 MB. Los cambios se aplican a todos los visitantes.</small>
       </section>
+
+      <section className="admin-settings-card" aria-labelledby="admin-settings-legal-title">
+        <div className="admin-settings-card-heading">
+          <span className="admin-settings-heading-icon"><ShieldCheck size={20} aria-hidden="true" /></span>
+          <div>
+            <h2 id="admin-settings-legal-title">Términos y privacidad</h2>
+            <p>Consulta y actualiza los documentos legales que ven tus clientes en la tienda.</p>
+          </div>
+        </div>
+
+        <div className="admin-settings-legal-grid">
+          {[
+            { key: 'terms', Icon: FileText },
+            { key: 'privacy', Icon: ShieldCheck }
+          ].map(({ key, Icon }) => (
+            <article className="admin-settings-legal-document" key={key}>
+              <div className="admin-settings-legal-document-title">
+                <Icon size={18} aria-hidden="true" />
+                <h3>{LEGAL_DOCUMENT_LABELS[key]}</h3>
+              </div>
+              <p className="admin-settings-legal-preview">
+                {loadingLegal
+                  ? 'Cargando documento…'
+                  : legalContent[key].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 230)}
+                {!loadingLegal && '…'}
+              </p>
+              <div className="admin-settings-legal-footer">
+                <small>
+                  {legalUpdatedAt
+                    ? `Guardado: ${new Date(legalUpdatedAt).toLocaleDateString('es-CO')}`
+                    : 'Aún no se han realizado cambios'}
+                </small>
+                <button type="button" className="admin-settings-reset-button" onClick={() => openLegalEditor(key)} disabled={loadingLegal}>
+                  <Pencil size={15} aria-hidden="true" />
+                  Editar
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {editingDocument && (
+        <div className="admin-settings-modal-backdrop" onMouseDown={event => {
+          if (event.target === event.currentTarget) closeLegalEditor();
+        }}>
+          <section
+            className="admin-settings-legal-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-settings-legal-modal-title"
+          >
+            <header className="admin-settings-legal-modal-header">
+              <div>
+                <span className="admin-settings-eyebrow">Editor legal</span>
+                <h2 id="admin-settings-legal-modal-title">{LEGAL_DOCUMENT_LABELS[editingDocument]}</h2>
+                <p>Los cambios se publicarán en la página de la tienda al guardar.</p>
+              </div>
+              <button type="button" className="admin-settings-modal-close" onClick={closeLegalEditor} aria-label="Cerrar editor" disabled={savingLegal}>
+                <X size={20} aria-hidden="true" />
+              </button>
+            </header>
+            <WysiwygEditor value={legalDraft} onChange={setLegalDraft} />
+            <footer className="admin-settings-legal-modal-actions">
+              <button type="button" className="admin-settings-reset-button" onClick={closeLegalEditor} disabled={savingLegal}>
+                Cancelar
+              </button>
+              <button type="button" className="admin-settings-primary" onClick={saveLegalDocument} disabled={savingLegal}>
+                {savingLegal ? 'Guardando…' : 'Guardar y publicar'}
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
     </section>
   );
 }

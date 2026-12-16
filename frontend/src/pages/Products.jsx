@@ -31,8 +31,8 @@ function Products() {
   return (
     <div className="products-page">
       <SEO
-        title="Productos"
-        description="Explora nuestro catálogo completo de productos tecnológicos: audífonos, laptops, accesorios y más. Encuentra lo que buscas en Karell Premium."
+        title="Tecnología, accesorios y moda"
+        description="Explora categorías de tecnología, audio, relojes inteligentes, accesorios tecnológicos y moda en Karell Premium."
       />
       <StructuredData type="breadcrumb-products" data={breadcrumbData} />
       <div className="container">
@@ -41,7 +41,7 @@ function Products() {
             <ArrowLeft size={20} />
             <span>Volver</span>
           </button>
-          <h1>Todos nuestros productos</h1>
+          <h1>Tecnología, accesorios y moda</h1>
         </div>
         <ProductList />
       </div>

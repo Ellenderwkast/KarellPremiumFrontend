@@ -59,7 +59,7 @@ function Footer() {
           <div className="footer-section">
             <h4>Síguenos</h4>
             <div className="social-links">
-              <a href="https://www.facebook.com" target="_blank" rel="noopener noreferrer" className="social-link">
+              <a href="https://www.facebook.com/share/1Cmwj3J3rp/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" className="social-link">
                 <img src="/images/facebook.svg" alt="Facebook" />
                 <span className="social-text">Facebook</span>
               </a>

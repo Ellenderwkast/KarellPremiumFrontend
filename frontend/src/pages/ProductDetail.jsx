@@ -10,6 +10,7 @@ import '../styles/productDetail.css';
 import { renderDescription } from '../utils/renderDescription.jsx';
 import { getVariantImageSources } from '../utils/productImagePresentation';
 import { useSwipeNavigation } from '../utils/useSwipeNavigation';
+import { getProductCategoryLabel, getProductSizes, isFashionProduct } from '../utils/productCatalog';
 
 const getProductImageUrls = (product, variant = null) => {
   const imageUrls = getVariantImageSources(product, variant)
@@ -28,6 +29,7 @@ function ProductDetail() {
   const [error, setError] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [selectedColor, setSelectedColor] = useState(null);
+  const [selectedSize, setSelectedSize] = useState(null);
   const [currentImage, setCurrentImage] = useState(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [images, setImages] = useState([]);
@@ -56,6 +58,8 @@ function ProductDetail() {
   // Verificar si el producto tiene variantes de color
   const colorVariants = product?.attributes?.colorVariants || [];
   const hasColorVariants = colorVariants.length > 0;
+  const isFashion = isFashionProduct(product);
+  const availableSizes = isFashion ? getProductSizes(product, selectedColor) : [];
 
   useEffect(() => {
     if (!product?.id || typeof product.id !== 'number') return;
@@ -99,6 +103,7 @@ function ProductDetail() {
 
         // Leer el color desde query params
         const colorFromUrl = searchParams.get('color');
+        const sizeFromUrl = searchParams.get('size');
         const imageIndexFromUrl = Number(searchParams.get('image'));
 
         // Establecer imagen y color por defecto
@@ -112,6 +117,8 @@ function ProductDetail() {
             ? variants.find(v => v.name === colorFromUrl) || variants[0]
             : variants[0];
           setSelectedColor(targetColor);
+          const variantSizes = getProductSizes(fetchedProduct, targetColor);
+          setSelectedSize(variantSizes.includes(sizeFromUrl) ? sizeFromUrl : variantSizes[0] || null);
           const colorImages = getProductImageUrls(fetchedProduct, targetColor);
           const initialImageIndex = Number.isInteger(imageIndexFromUrl) &&
             imageIndexFromUrl >= 0 &&
@@ -122,6 +129,8 @@ function ProductDetail() {
           setCurrentImage(colorImages[initialImageIndex]);
           setCurrentImageIndex(initialImageIndex);
         } else {
+          const productSizes = getProductSizes(fetchedProduct);
+          setSelectedSize(productSizes.includes(sizeFromUrl) ? sizeFromUrl : productSizes[0] || null);
           const placeholder = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="500" height="500"%3E%3Crect fill="%23eee" width="500" height="500"/%3E%3Ctext x="50%25" y="50%25" font-size="18" fill="%23999" text-anchor="middle" dy=".3em" font-family="Arial"%3ESin imagen%3C/text%3E%3C/svg%3E';
           const productImages = getProductImageUrls(fetchedProduct);
           if (productImages.length === 0) productImages.push(placeholder);
@@ -174,6 +183,7 @@ function ProductDetail() {
 
   const handleColorChange = colorVariant => {
     setSelectedColor(colorVariant);
+    setSelectedSize(getProductSizes(product, colorVariant)[0] || null);
     const colorImages = getProductImageUrls(product, colorVariant);
     setImages(colorImages);
     setCurrentImage(colorImages[0]);
@@ -199,13 +209,15 @@ function ProductDetail() {
   });
 
   const handleAddToCart = () => {
+    if (availableSizes.length > 0 && !selectedSize) return;
     const options = { quantity };
     if (selectedColor) {
       options.color = selectedColor.name;
       options.colorHex = selectedColor.hex;
     }
+    if (selectedSize) options.size = selectedSize;
     addItem(product, options);
-    alert(`Producto agregado al carrito${selectedColor ? ` (Color: ${selectedColor.name})` : ''}`);
+    alert(`Producto agregado al carrito${selectedColor ? ` (Color: ${selectedColor.name})` : ''}${selectedSize ? ` (Talla: ${selectedSize})` : ''}`);
     setQuantity(1);
   };
 
@@ -580,7 +592,26 @@ function ProductDetail() {
 
           <div className="product-info-detail">
             <h1>{product.title || product.name}</h1>
-            <p className="product-category">{product.category}</p>
+            <p className="product-category">{getProductCategoryLabel(product)}</p>
+
+            {isFashion && availableSizes.length > 0 && (
+              <div className="product-sizes-detail" aria-label="Selecciona una talla">
+                <h3>Tallas disponibles</h3>
+                <div className="product-sizes-detail-options">
+                  {availableSizes.map(size => (
+                    <button
+                      type="button"
+                      key={size}
+                      className={`product-size-detail-option${selectedSize === size ? ' is-selected' : ''}`}
+                      aria-pressed={selectedSize === size}
+                      onClick={() => setSelectedSize(size)}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {hasColorVariants && (
               <div className="color-selector-detail">
@@ -654,8 +685,12 @@ function ProductDetail() {
                     +
                   </button>
                 </div>
-                <button onClick={handleAddToCart} className="btn btn-primary btn-lg">
-                  Agregar al carrito
+                <button
+                  onClick={handleAddToCart}
+                  className="btn btn-primary btn-lg"
+                  disabled={availableSizes.length > 0 && !selectedSize}
+                >
+                  {availableSizes.length > 0 && !selectedSize ? 'Selecciona una talla' : 'Agregar al carrito'}
                 </button>
               </div>
             ) : (

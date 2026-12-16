@@ -53,20 +53,35 @@ export const useCartStore = create(
             }
           }
 
-          // Use composite key: product.id + '::' + color to distinguish variants
-          const key = `${product.id}::${color}`;
+          const size = options.size ? String(options.size).trim() : null;
+          // Keep the legacy key for non-sized items and separate each clothing size.
+          const key = size
+            ? `${product.id}::${color}::size:${size}`
+            : `${product.id}::${color}`;
           const existingItem = state.items.find(item => item.key === key);
           let available = Number(product.stock ?? 0);
           if (color && Array.isArray(product.attributes?.colorVariants)) {
             const v = product.attributes.colorVariants.find(cv => (cv?.name || '').toString() === String(color));
             if (v) available = Number(v.stock ?? 0);
           }
+          const otherQuantity = state.items
+            .filter(item =>
+              item.key !== key &&
+              String(item.id) === String(product.id) &&
+              String(item.color || '') === String(color || '')
+            )
+            .reduce((total, item) => total + (Number(item.quantity) || 0), 0);
+          const maxQuantityForKey = Math.max(0, available - otherQuantity);
           if (existingItem) {
-            const newQty = Math.min(existingItem.quantity + quantity, available);
+            const newQty = Math.min(existingItem.quantity + quantity, maxQuantityForKey);
             return {
-              items: state.items.map(item => (item.key === key ? { ...item, quantity: newQty } : item))
+              items: state.items
+                .map(item => (item.key === key ? { ...item, quantity: newQty } : item))
+                .filter(item => item.quantity > 0)
             };
           }
+          const cappedQuantity = Math.min(quantity, maxQuantityForKey);
+          if (cappedQuantity <= 0) return state;
           const newItem = {
             key,
             id: product.id,
@@ -75,7 +90,9 @@ export const useCartStore = create(
             image: itemImage,
             color,
             colorHex,
-            quantity: Math.min(quantity, available),
+            size,
+            stock: Number(product.stock ?? 0),
+            quantity: cappedQuantity,
             // Dimensiones y peso reales
             alto: product.attributes?.alto || product.attributes?.height || null,
             ancho: product.attributes?.ancho || product.attributes?.width || null,
@@ -91,7 +108,26 @@ export const useCartStore = create(
         })),
       updateQuantity: (key, quantity) =>
         set(state => {
-          const newQty = Math.max(1, Number(quantity) || 1);
+          const targetItem = state.items.find(item => item.key === key);
+          if (!targetItem) return state;
+          const variants = Array.isArray(targetItem.attributes?.colorVariants)
+            ? targetItem.attributes.colorVariants
+            : [];
+          const selectedVariant = targetItem.color
+            ? variants.find(variant => String(variant?.name || '') === String(targetItem.color))
+            : null;
+          const available = Number(selectedVariant ? selectedVariant.stock ?? 0 : targetItem.stock);
+          const otherQuantity = state.items
+            .filter(item =>
+              item.key !== key &&
+              String(item.id) === String(targetItem.id) &&
+              String(item.color || '') === String(targetItem.color || '')
+            )
+            .reduce((total, item) => total + (Number(item.quantity) || 0), 0);
+          const maxQuantity = Number.isFinite(available)
+            ? Math.max(0, available - otherQuantity)
+            : Number.POSITIVE_INFINITY;
+          const newQty = Math.min(Math.max(1, Number(quantity) || 1), maxQuantity);
           return {
             items: state.items
               .map(item => (item.key === key ? { ...item, quantity: newQty } : item))

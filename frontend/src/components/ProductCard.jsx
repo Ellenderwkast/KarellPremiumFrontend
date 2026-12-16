@@ -5,6 +5,7 @@ import { getStaticUrl } from '../services/api';
 import OptimizedImage from './OptimizedImage';
 import { getVariantImageSources } from '../utils/productImagePresentation';
 import { useSwipeNavigation } from '../utils/useSwipeNavigation';
+import { getProductCategoryLabel, getProductSizes, isFashionProduct } from '../utils/productCatalog';
 import '../styles/productCard.css';
 
 const getProductImageUrls = (product, variant = null) => [...new Set(
@@ -17,6 +18,7 @@ function ProductCard({ product }) {
   const { addItem } = useCartStore();
   const [quantity, setQuantity] = useState(1);
   const [selectedColor, setSelectedColor] = useState(null);
+  const [selectedSize, setSelectedSize] = useState(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [images, setImages] = useState([]);
   const [imageAspectRatios, setImageAspectRatios] = useState({});
@@ -27,16 +29,21 @@ function ProductCard({ product }) {
     stock: Number(v.stock) || 0
   }));
   const hasColorVariants = colorVariants.length > 0;
+  const isFashion = isFashionProduct(product);
+  const availableSizes = isFashion ? getProductSizes(product, selectedColor) : [];
+  const categoryLabel = getProductCategoryLabel(product);
 
   // Establecer el color por defecto y las imágenes al montar el componente
   useEffect(() => {
     const placeholderSvg = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="300" height="300"%3E%3Crect fill="%23eee" width="300" height="300"/%3E%3Ctext x="50%25" y="50%25" font-size="16" fill="%23999" text-anchor="middle" dy=".3em" font-family="Arial"%3ESin imagen%3C/text%3E%3C/svg%3E';
     if (hasColorVariants && !selectedColor) {
       setSelectedColor(colorVariants[0]);
+      setSelectedSize(getProductSizes(product, colorVariants[0])[0] || null);
       const variantImages = getProductImageUrls(product, colorVariants[0]);
       setImages(variantImages.length > 0 ? variantImages : [placeholderSvg]);
       setCurrentImageIndex(0);
     } else if (!hasColorVariants) {
+      setSelectedSize(getProductSizes(product)[0] || null);
       const productImages = getProductImageUrls(product);
       setImages(productImages.length > 0 ? productImages : [placeholderSvg]);
       setCurrentImageIndex(0);
@@ -60,6 +67,7 @@ function ProductCard({ product }) {
 
   const handleColorChange = colorVariant => {
     setSelectedColor(colorVariant);
+    setSelectedSize(getProductSizes(product, colorVariant)[0] || null);
     setImages(getProductImageUrls(product, colorVariant));
     setCurrentImageIndex(0);
   };
@@ -83,11 +91,13 @@ function ProductCard({ product }) {
   });
 
   const handleAddToCart = () => {
+    if (availableSizes.length > 0 && !selectedSize) return;
     const options = { quantity };
     if (selectedColor) {
       options.color = selectedColor.name;
       options.colorHex = selectedColor.hex;
     }
+    if (selectedSize) options.size = selectedSize;
     addItem(product, options);
     setQuantity(1);
   };
@@ -98,6 +108,7 @@ function ProductCard({ product }) {
   const isAdaptiveImage = currentImageAspectRatio !== undefined && currentImageAspectRatio < 1.15;
   const productQuery = new URLSearchParams();
   if (selectedColor?.name) productQuery.set('color', selectedColor.name);
+  if (selectedSize) productQuery.set('size', selectedSize);
   productQuery.set('image', String(currentImageIndex));
   const productUrl = `/products/${productSlug}?${productQuery.toString()}`;
   const imageFrameClassNames = [
@@ -122,7 +133,7 @@ function ProductCard({ product }) {
         >
           <OptimizedImage 
             src={currentImage}
-            alt={`Comprar ${product.title || product.name} en Colombia | Audífonos y accesorios Karell Premium`}
+            alt={`Comprar ${product.title || product.name} en Karell Premium`}
             className="product-card-image"
             width="300"
             height="300"
@@ -182,6 +193,27 @@ function ProductCard({ product }) {
         <h2>{product.title || product.name}</h2>
         <p className="product-description" aria-hidden="true">{product.description ?? ''}</p>
 
+        {isFashion && availableSizes.length > 0 && (
+          <div className="product-sizes-selector" aria-label="Tallas disponibles">
+            <span className="product-sizes-label">Tallas</span>
+            <div className="product-size-options">
+              {availableSizes.map(size => (
+                <button
+                  type="button"
+                  key={size}
+                  className={`product-size-option${selectedSize === size ? ' is-selected' : ''}`}
+                  aria-pressed={selectedSize === size}
+                  onClick={() => setSelectedSize(size)}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {categoryLabel && <span className="product-category-label">{categoryLabel}</span>}
+
         {hasColorVariants ? (
           <div className="color-selector">
             <span className="color-label">Color:</span>
@@ -201,7 +233,7 @@ function ProductCard({ product }) {
             </div>
           </div>
         ) : (
-          <div className="color-selector color-selector-placeholder" aria-hidden="true" />
+        <div className={`color-selector color-selector-placeholder${isFashion && availableSizes.length ? ' has-product-sizes' : ''}`} aria-hidden="true" />
         )}
 
         <div className="product-footer">
@@ -246,7 +278,7 @@ function ProductCard({ product }) {
             <button
               onClick={handleAddToCart}
               className={`btn btn-primary btn-sm${availableStock === 0 ? ' agotado-btn' : ''}`}
-              disabled={availableStock === 0}
+              disabled={availableStock === 0 || (availableSizes.length > 0 && !selectedSize)}
             >
               {availableStock === 0 ? 'Agotado' : 'Agregar'}
             </button>

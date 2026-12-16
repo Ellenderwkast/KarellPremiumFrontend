@@ -155,12 +155,7 @@ function Checkout() {
     name: auth.user?.name || '',
     email: auth.user?.email || '',
     phone: auth.user?.phone || '',
-    paymentMethod: 'cash_delivery',
-    cardNumber: '',
-    cardType: '',
-    cardName: '',
-    cardExpiry: '',
-    cardCVC: ''
+    paymentMethod: 'cash_delivery'
   })
 
   const [loading, setLoading] = useState(false)
@@ -179,11 +174,6 @@ function Checkout() {
   const [codAllowed, setCodAllowed] = useState(null);
   const [codMessage, setCodMessage] = useState('');
 
-  const [cardBrand, setCardBrand] = useState('')
-  const [cardValid, setCardValid] = useState(null)
-  const [expiryValid, setExpiryValid] = useState(null)
-  const [cvvValid, setCvvValid] = useState(null)
-
   /* ======================
      EFECTOS
   ====================== */
@@ -197,30 +187,6 @@ function Checkout() {
   }, [successMsg])
 
   // (Eliminada redirección automática, ahora el usuario controla el cierre del modal)
-
-  // Si se cambia a otra ciudad o departamento, limpiar el método de pago si estaba forzado.
-  // Forzar contraentrega si Valle del Cauca y Cali
-  useEffect(() => {
-    const department = formData.department?.trim().toLowerCase();
-    const cityRaw = formData.city || '';
-    const normalizeCityName = s =>
-      String(s || '')
-        .trim()
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[\u2019']/g, '')
-        .replace(/\s+/g, ' ');
-    const cityContainsCali = s => /\bcali\b/.test(normalizeCityName(s));
-
-    if (department === 'valle del cauca' && cityContainsCali(cityRaw)) {
-      if (formData.paymentMethod !== 'cash_delivery') {
-        setFormData(prev => ({ ...prev, paymentMethod: 'cash_delivery' }));
-      }
-    }
-  }, [formData.department, formData.city]);
-  // (Eliminada variable department no usada)
-  // ...existing code...
 
   // Items simplificados para cotización (backend maneja compatibilidad precio en pesos vs miles)
   const quoteItems = useMemo(() => {
@@ -458,10 +424,8 @@ function Checkout() {
       setCodAllowed(null);
       setCodMessage('');
     }
-    // Si el usuario cambia el método de pago y selecciona Contra entrega,
-    // realizar una validación inmediata contra el backend para ofrecer feedback instantáneo.
+    // Validate cash on delivery immediately so unavailable destinations get feedback.
     if (name === 'paymentMethod') {
-      // Si selecciona contra entrega, validar; si cambia a otro método limpiar estado
       if (String(value) === 'cash_delivery') {
         (async () => {
           try {
@@ -619,7 +583,8 @@ function Checkout() {
           productId: item.id, 
           quantity: item.quantity,
           color: item.color || null,
-          colorHex: item.colorHex || null
+          colorHex: item.colorHex || null,
+          size: item.size || null
         })),
         shippingAddress: formData.shippingAddress,
         department: formData.department,
@@ -647,87 +612,57 @@ function Checkout() {
       const orderResp = await orderService.create(orderData)
       const order = orderResp.data
 
-      // Para los métodos online usamos la pasarela (Wompi) en el backend.
-      const gatewayMethods = ['card', 'nequi', 'pse', 'daviplata', 'bancolombia_transfer', 'corresponsales_bancolombia']
-      if (gatewayMethods.includes(formData.paymentMethod)) {
+      if (formData.paymentMethod === 'wompi') {
         // En desarrollo/IP remota, backend ignorará el redirectUrl y usará localhost
         // Para sincronización desde IP remota, usamos polling del estado de orden
         const resp = await paymentService.createWompi({ 
           orderId: order.id, 
-          paymentMethod: formData.paymentMethod, 
+          paymentMethod: 'wompi',
           redirectUrl: window.location.origin, // Backend ignora esto en desarrollo
-          // Solicitar explicitamente el checkout público (/p/) para que Wompi
-          // reciba el parámetro `payment_method_type` vía query string.
           usePublicCheckout: true
         })
         const checkoutUrl = resp.data?.checkout_url
-        
-        if (checkoutUrl) {
-            // Agrega el parámetro payment_method_type según el método seleccionado
-            const methodMap = {
-              nequi: 'NEQUI',
-              card: 'CARD',
-              pse: 'PSE',
-              daviplata: 'DAVIPLATA',
-              bancolombia_transfer: 'BANCOLOMBIA_TRANSFER',
-              corresponsales_bancolombia: 'CORRESPONSALES_BANCOLOMBIA'
-            };
-            const selectedType = methodMap[formData.paymentMethod];
-            let finalUrl = checkoutUrl;
-            if (selectedType) {
-              try {
-                const urlObj = new URL(checkoutUrl);
-                urlObj.searchParams.set('payment_method_type', selectedType);
-                finalUrl = urlObj.toString();
-              } catch (e) {
-                // Si checkoutUrl no es una URL válida, usar tal cual
-                finalUrl = checkoutUrl;
-              }
-            }
-            clearCart();
-            window.location.href = finalUrl;
-          
-          // Polling: verifica estado de la orden cada 3 segundos
-          // Esto permite que incluso si Wompi redirige a localhost desde otro PC,
-          // el cliente remoto se sincronice automáticamente
-          const pollInterval = setInterval(async () => {
-            try {
-              // Prefer authenticated fetch; if no token/401, fallback a guest
-              let statusResp
-              try {
-                statusResp = await orderService.getById(order.id)
-              } catch {
-                const guestEmail = formData.email || ''
-                statusResp = await orderService.getGuest(order.id, guestEmail)
-              }
-              const orderStatus = statusResp.data?.status
-              
-              // Si el pago fue completado, ir a página de confirmación
-              if (orderStatus === 'completed' || orderStatus === 'paid') {
-                clearInterval(pollInterval)
-                // No cerramos la ventana de Wompi; algunos navegadores la cierran solos tras el redirect
-                navigate(`/payment-result?orderId=${order.id}&status=success`)
-                return
-              }
-              
-              // Si fue cancelado/fallido
-              if (orderStatus === 'cancelled' || orderStatus === 'failed') {
-                clearInterval(pollInterval)
-                // Mantener la ventana abierta para que el usuario vea el mensaje de Wompi
-                navigate(`/payment-result?orderId=${order.id}&status=failed`)
-                return
-              }
-            } catch (pollErr) {
-              // Error en polling, continuar intentando
-              console.error('Polling error:', pollErr)
-            }
-          }, 3000)
-          
-          // Detener polling después de 10 minutos (timeout)
-          setTimeout(() => clearInterval(pollInterval), 600000)
-          
-          return
+        if (!checkoutUrl) {
+          throw new Error('No se recibió el enlace de pago de Wompi. Intenta nuevamente.');
         }
+
+        clearCart();
+        window.location.href = checkoutUrl;
+          
+        // Polling: verifica estado de la orden cada 3 segundos
+        // Esto permite que incluso si Wompi redirige a localhost desde otro PC,
+        // el cliente remoto se sincronice automáticamente
+        const pollInterval = setInterval(async () => {
+          try {
+            // Prefer authenticated fetch; if no token/401, fallback a guest
+            let statusResp
+            try {
+              statusResp = await orderService.getById(order.id)
+            } catch {
+              const guestEmail = formData.email || ''
+              statusResp = await orderService.getGuest(order.id, guestEmail)
+            }
+            const orderStatus = statusResp.data?.status
+
+            if (orderStatus === 'completed' || orderStatus === 'paid') {
+              clearInterval(pollInterval)
+              navigate(`/payment-result?orderId=${order.id}&status=success`)
+              return
+            }
+
+            if (orderStatus === 'cancelled' || orderStatus === 'failed') {
+              clearInterval(pollInterval)
+              navigate(`/payment-result?orderId=${order.id}&status=failed`)
+              return
+            }
+          } catch (pollErr) {
+            console.error('Polling error:', pollErr)
+          }
+        }, 3000)
+
+        setTimeout(() => clearInterval(pollInterval), 600000)
+
+        return
       }
 
       // Para contraentrega, mostrar mensaje de éxito profesional y limpiar carrito
@@ -747,7 +682,7 @@ function Checkout() {
       }
       // (Eliminado: declaración incorrecta de useState dentro de función)
     } catch (err) {
-      const errorMsg = err.response?.data?.message || 'Error al procesar el pedido'
+      const errorMsg = err.response?.data?.message || err.message || 'Error al procesar el pedido'
       const reason = err.response?.data?.reason
       const fullError = reason ? `${errorMsg}: ${reason}` : errorMsg
       setError(fullError)
@@ -857,76 +792,6 @@ function Checkout() {
   // Si no hay coincidencias en shippingRates, construir opciones a partir de `citiesByDepartment`
   const cityOptionsFromDept = (availableCities || []).slice().sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' })).map(c => ({ value: c, label: c, ciudad: c, departamento: departmentCanonical }));
 
-  // Helpers para validación de tarjeta
-  // Funciones de tarjeta y helpers de formato (mantener solo si se usan en el render)
-  function luhnCheck(num) {
-    if (!num || num.length < 12) return false;
-    const arr = (num + '').split('').reverse().map(x => parseInt(x, 10));
-    let sum = 0;
-    for (let i = 0; i < arr.length; i++) {
-      let val = arr[i];
-      if (i % 2 === 1) {
-        val *= 2;
-        if (val > 9) val -= 9;
-      }
-      sum += val;
-    }
-    return sum % 10 === 0;
-  }
-  function detectCardBrand(number) {
-    if (!number) return '';
-    if (/^4/.test(number)) return 'VISA';
-    if (/^(5[1-5])/.test(number) || /^(22[2-9]|2[3-6][0-9]|27[01]|2720)/.test(number)) return 'Mastercard';
-    if (/^3[47]/.test(number)) return 'AMEX';
-    return '';
-  }
-  function validateExpiry(value) {
-    if (!value) return false;
-    const m = value.replace(/\s+/g, '');
-    const parts = m.split('/');
-    if (parts.length !== 2) return false;
-    let mm = parseInt(parts[0], 10);
-    let yy = parseInt(parts[1], 10);
-    if (isNaN(mm) || isNaN(yy)) return false;
-    if (mm < 1 || mm > 12) return false;
-    if (yy < 100) yy += 2000;
-    const exp = new Date(yy, mm - 1, 1);
-    const now = new Date();
-    exp.setMonth(exp.getMonth() + 1);
-    return exp > now;
-  }
-  function validateCVV(cvv, brand) {
-    if (!cvv) return false;
-    const v = cvv.trim();
-    if (brand === 'AMEX') return /^[0-9]{4}$/.test(v);
-    return /^[0-9]{3}$/.test(v);
-  }
-  function formatCardNumber(num) {
-    if (!num) return '';
-    const s = num.replace(/\D/g, '');
-    if (cardBrand === 'AMEX') {
-      return s.replace(/(\d{1,4})(\d{1,6})?(\d{1,5})?/, (m, a, b, c) => [a, b, c].filter(Boolean).join(' '));
-    }
-    return s.replace(/(\d{1,4})/g, '$1 ').trim();
-  }
-  function formatExpiryInput(val) {
-    const digits = val.replace(/\D/g, '');
-    if (digits.length <= 2) return digits;
-    return digits.slice(0,2) + '/' + digits.slice(2,4);
-  }
-  function renderCardIcon(brand) {
-    if (!brand) return null;
-    if (brand === 'VISA') return (
-      <svg className="card-brand-icon" viewBox="0 0 24 24" width="36" height="24" aria-hidden><rect width="24" height="14" y="5" rx="2" fill="#1A1F71"/><text x="6" y="15" fontSize="10" fill="#fff">VISA</text></svg>
-    );
-    if (brand === 'Mastercard') return (
-      <svg className="card-brand-icon" viewBox="0 0 24 24" width="36" height="24" aria-hidden><rect width="24" height="14" y="5" rx="2" fill="#FF5F00"/><text x="3" y="15" fontSize="10" fill="#fff">MC</text></svg>
-    );
-    if (brand === 'AMEX') return (
-      <svg className="card-brand-icon" viewBox="0 0 24 24" width="36" height="24" aria-hidden><rect width="24" height="14" y="5" rx="2" fill="#2E77BC"/><text x="2" y="15" fontSize="9" fill="#fff">AMEX</text></svg>
-    );
-    return null;
-  }
   function formatCurrency(amount) {
     const n = Number(amount) || 0;
     return new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(Math.round(n));
@@ -1178,6 +1043,7 @@ function Checkout() {
                               {item.color}
                             </span>
                           )}
+                          {item.size && <span className="summary-size-badge"> · Talla {item.size}</span>}
                         </span>
                         <span>${formatCurrency(item.price * item.quantity)}</span>
                       </div>
@@ -1228,129 +1094,18 @@ function Checkout() {
                 <div className="form-group">
                   <label htmlFor="paymentMethod">Método de pago</label>
                   <select id="paymentMethod" name="paymentMethod" value={formData.paymentMethod} onChange={handleChange} disabled={loading} className={fieldErrors.paymentMethod ? 'invalid' : ''}>
-                    {fieldErrors.paymentMethod && <div className="field-error">{fieldErrors.paymentMethod}</div>}
-                    <option value="">Selecciona método de pago</option>
-                    <option value="card">Tarjeta</option>
-                    <option value="bancolombia_transfer">Transferencia Bancolombia</option>
-                    <option value="nequi">Nequi</option>
-                    <option value="pse">PSE (Pago en línea)</option>
+                    <option value="wompi">Pago en línea con Wompi</option>
                     <option value="cash_delivery">Contra entrega</option>
-                    <option value="corresponsales_bancolombia">Corresponsales Bancolombia</option>
-                    <option value="daviplata">DAVIPLATA</option>
                   </select>
+                  {fieldErrors.paymentMethod && <div className="field-error">{fieldErrors.paymentMethod}</div>}
                 </div>
-                {(formData.paymentMethod === 'nequi' || formData.paymentMethod === 'daviplata') ? (
-                  <div className="form-group">
-                    <label>{formData.paymentMethod === 'nequi' ? 'Teléfono asociado a Nequi' : 'Teléfono DAVIPLATA'}</label>
-                    <input type="text" name="phone" value={formData.phone} onChange={handleChange} disabled={loading} />
-                    <small>
-                      {formData.paymentMethod === 'nequi'
-                        ? 'Se generará la instrucción de pago y serás redirigido para completar.'
-                        : 'Se enviará la solicitud de pago a DAVIPLATA.'}
-                    </small>
-                  </div>
-                ) : <div></div>}
               </div>
 
-              {formData.paymentMethod === 'card' && (
-                <>
-                  <div className="form-group">
-                    <small>Seleccionaste pago con tarjeta. Los datos se usan solo para pre-validación local; el pago se procesará de forma segura en la pasarela.</small>
-                  </div>
-
-                  <div className="form-row">
-                    <div className="form-group">
-                      <label htmlFor="cardNumber">Número de tarjeta</label>
-                      <div className="card-hint" style={{width:'100%'}}>
-                        <input
-                          type="text"
-                          id="cardNumber"
-                          name="cardNumber"
-                          value={formatCardNumber(formData.cardNumber)}
-                          onChange={(e) => {
-                            const raw = e.target.value.replace(/\s+/g, '')
-                            handleChange({ target: { name: 'cardNumber', value: raw } })
-                            const brand = detectCardBrand(raw)
-                            setCardBrand(brand)
-                            setCardValid(luhnCheck(raw))
-                          }}
-                          placeholder="1234 5678 9012 3456"
-                          disabled={loading}
-                          className={cardValid === null ? '' : (cardValid ? 'valid' : 'invalid')}
-                          style={{flex:2,minWidth:0}}
-                        />
-                        {renderCardIcon(cardBrand)}
-                        <span className="card-brand">{cardBrand ? cardBrand : ''}</span>
-                        <select name="cardType" value={formData.cardType || ''} onChange={handleChange} disabled={loading}>
-                          <option value="">Seleccione: Débito o Crédito</option>
-                          <option value="debit">Débito</option>
-                          <option value="credit">Crédito</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="form-group">
-                      <label htmlFor="cardExpiry">Fecha vencimiento (MM/AA)</label>
-                      <input
-                        type="text"
-                        id="cardExpiry"
-                        name="cardExpiry"
-                        value={formatExpiryInput(formData.cardExpiry)}
-                        onChange={(e) => {
-                          const formatted = formatExpiryInput(e.target.value)
-                          handleChange({ target: { name: 'cardExpiry', value: formatted } })
-                          setExpiryValid(validateExpiry(formatted))
-                        }}
-                        placeholder="MM/AA"
-                        disabled={loading}
-                        className={expiryValid === null ? '' : (expiryValid ? 'valid' : 'invalid')}
-                      />
-                      <label htmlFor="cardCVC">CVV</label>
-                      <input
-                        type="text"
-                        id="cardCVC"
-                        name="cardCVC"
-                        value={formData.cardCVC}
-                        onChange={(e) => {
-                          handleChange(e)
-                          setCvvValid(validateCVV(e.target.value, cardBrand))
-                        }}
-                        placeholder="123"
-                        disabled={loading}
-                        className={cvvValid === null ? '' : (cvvValid ? 'valid' : 'invalid')}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="payment-icons">
-                    <svg className={`pay-icon ${cardBrand === 'VISA' ? 'active' : ''}`} viewBox="0 0 24 24" width="36" height="24" aria-hidden><rect width="24" height="14" y="5" rx="2" fill="#1A1F71"/><text x="6" y="15" fontSize="10" fill="#fff">VISA</text></svg>
-                    <svg className={`pay-icon ${cardBrand === 'Mastercard' ? 'active' : ''}`} viewBox="0 0 24 24" width="36" height="24" aria-hidden><rect width="24" height="14" y="5" rx="2" fill="#FF5F00"/><text x="3" y="15" fontSize="10" fill="#fff">MC</text></svg>
-                    <svg className={`pay-icon ${cardBrand === 'AMEX' ? 'active' : ''}`} viewBox="0 0 24 24" width="36" height="24" aria-hidden><rect width="24" height="14" y="5" rx="2" fill="#2E77BC"/><text x="2" y="15" fontSize="9" fill="#fff">AMEX</text></svg>
-                    <svg onClick={() => setFormData(prev => ({...prev, paymentMethod: 'nequi'}))} className={`pay-icon ${formData.paymentMethod === 'nequi' ? 'active' : ''}`} viewBox="0 0 24 24" width="36" height="24" aria-hidden><rect width="24" height="14" y="5" rx="2" fill="#07BEB8"/><text x="2" y="15" fontSize="7" fill="#fff">NEQUI</text></svg>
-                    <svg onClick={() => setFormData(prev => ({...prev, paymentMethod: 'daviplata'}))} className={`pay-icon ${formData.paymentMethod === 'daviplata' ? 'active' : ''}`} viewBox="0 0 24 24" width="36" height="24" aria-hidden><rect width="24" height="14" y="5" rx="2" fill="#00B5E2"/><text x="2" y="15" fontSize="6" fill="#fff">DAVIPLATA</text></svg>
-                    <svg onClick={() => setFormData(prev => ({...prev, paymentMethod: 'bancolombia_transfer'}))} className={`pay-icon ${formData.paymentMethod === 'bancolombia_transfer' ? 'active' : ''}`} viewBox="0 0 24 24" width="36" height="24" aria-hidden><rect width="24" height="14" y="5" rx="2" fill="#06266F"/><text x="1" y="15" fontSize="7" fill="#fff">Bancolombia</text></svg>
-                    <svg onClick={() => setFormData(prev => ({...prev, paymentMethod: 'pse'}))} className={`pay-icon ${formData.paymentMethod === 'pse' ? 'active' : ''}`} viewBox="0 0 24 24" width="36" height="24" aria-hidden><rect width="24" height="14" y="5" rx="2" fill="#F29F05"/><text x="3" y="15" fontSize="7" fill="#fff">PSE</text></svg>
-                    <svg onClick={() => setFormData(prev => ({...prev, paymentMethod: 'cash_delivery'}))} className={`pay-icon ${formData.paymentMethod === 'cash_delivery' ? 'active' : ''}`} viewBox="0 0 24 24" width="36" height="24" aria-hidden><rect width="24" height="14" y="5" rx="2" fill="#16A34A"/><text x="2" y="15" fontSize="7" fill="#fff">Contra entrega</text></svg>
-                    <svg onClick={() => setFormData(prev => ({...prev, paymentMethod: 'corresponsales_bancolombia'}))} className={`pay-icon ${formData.paymentMethod === 'corresponsales_bancolombia' ? 'active' : ''}`} viewBox="0 0 24 24" width="36" height="24" aria-hidden><rect width="24" height="14" y="5" rx="2" fill="#666"/><text x="1" y="15" fontSize="6" fill="#fff">Corresponsales</text></svg>
-                  </div>
-                </>
-              )}
-
-              {/* Campos para otros métodos */}
-              {/* Eliminado: ahora el input de teléfono aparece junto al método de pago */}
-
-              {formData.paymentMethod === 'bancolombia_transfer' && (
+              {formData.paymentMethod === 'wompi' && (
                 <div className="form-group">
-                  <p>Seleccionaste Transferencia Bancolombia. Te mostraremos los datos de la cuenta y referencia tras confirmar el pedido.</p>
+                  <p>Al continuar, abrirás el checkout seguro de Wompi. Allí podrás elegir entre los medios de pago disponibles, como tarjeta, PSE, Nequi y otros.</p>
                 </div>
               )}
-
-              {formData.paymentMethod === 'pse' && (
-                <div className="form-group">
-                  <p>Serás redirigido a PSE para completar el pago desde tu banco.</p>
-                </div>
-              )}
-
 
               {formData.paymentMethod === 'cash_delivery' && (
                 <div className="form-group">
@@ -1365,13 +1120,6 @@ function Checkout() {
                   )}
                 </div>
               )}
-
-              {formData.paymentMethod === 'corresponsales_bancolombia' && (
-                <div className="form-group">
-                  <p>Has seleccionado pago en Corresponsales Bancolombia. Te enviaremos la referencia para pagar en el corresponsal.</p>
-                </div>
-              )}
-              
 
               <button 
                 type="submit" 
@@ -1408,6 +1156,7 @@ function Checkout() {
                         {item.color}
                       </span>
                     )}
+                    {item.size && <span className="summary-size-badge"> · Talla {item.size}</span>}
                   </span>
                   <span>${formatCurrency(item.price * item.quantity)}</span>
                 </div>

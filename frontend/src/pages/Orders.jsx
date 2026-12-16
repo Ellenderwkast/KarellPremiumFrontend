@@ -147,7 +147,7 @@ function Orders() {
                         {(modal.order.items || []).map(it => (
                           <div
                             key={
-                              `${it.product?.id || it.productId || it.title || 'item'}::${it.color || ''}`
+                              `${it.product?.id || it.productId || it.title || 'item'}::${it.color || ''}::${it.size || ''}`
                             }
                             className="order-item-detail"
                           >
@@ -168,6 +168,7 @@ function Orders() {
                                   {it.color}
                                 </span>
                               )}
+                              {it.size && <span className="summary-size-badge"> · Talla {it.size}</span>}
                             </span>
                             <span>${formatCOPFromUnits((it.price || 0) * (it.quantity || 1))}</span>
                           </div>
@@ -324,7 +325,7 @@ function Orders() {
                 <h4>Productos:</h4>
                 {(order.items || []).map(item => (
                   <div
-                    key={`${item.product?.id || item.productId || item.title || 'item'}::${item.color || ''}`}
+                    key={`${item.product?.id || item.productId || item.title || 'item'}::${item.color || ''}::${item.size || ''}`}
                     className="order-item-detail"
                   >
                     <span>
@@ -347,6 +348,7 @@ function Orders() {
                           {item.color}
                         </span>
                       )}
+                      {item.size && <span className="summary-size-badge"> · Talla {item.size}</span>}
                     </span>
                     <div className="order-item-actions">
                       <span>${formatCOPFromUnits((item.price || 0) * (item.quantity || 1))}</span>

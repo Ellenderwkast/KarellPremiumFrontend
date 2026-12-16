@@ -16,7 +16,7 @@ function Cart() {
       <div className="cart-empty">
         <SEO
           title="Tu carrito está vacío"
-          description="Tu carrito de compras en Karell Premium está vacío. Explora nuestro catálogo de productos y añade tus audífonos y accesorios favoritos."
+          description="Tu carrito de compras en Karell Premium está vacío. Explora nuestro catálogo de tecnología, accesorios y moda."
           robots="noindex, nofollow"
         />
         <div className="container">
@@ -68,6 +68,7 @@ function Cart() {
                       </span>
                     </p>
                   )}
+                  {item.size && <p className="item-size">Talla: <strong>{item.size}</strong></p>}
                   <p className="item-price">${Number(item.price).toLocaleString('es-CO', { maximumFractionDigits: 0 })}</p>
                 </div>
                 <div className="item-quantity">
@@ -120,6 +121,7 @@ function Cart() {
                           {item.color}
                         </span>
                       )}
+                      {item.size && <span className="summary-size-badge"> · Talla {item.size}</span>}
                     </span>
                     <span className="summary-item-qty">x{item.quantity}</span>
                   </div>

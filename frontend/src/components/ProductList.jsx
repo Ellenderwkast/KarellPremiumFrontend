@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { productService } from '../services/api';
 import ProductCard from './ProductCard';
+import { getProductCategoryLabel, inferProductCategory, PRODUCT_CATEGORIES } from '../utils/productCatalog';
 import '../styles/productList.css';
 
 function ProductSkeleton() {
@@ -24,6 +25,17 @@ function ProductList() {
   const hasFetchedProducts = useRef(false);
   const [searchParams] = useSearchParams();
   const searchTerm = searchParams.get('search') || '';
+  const requestedCategory = searchParams.get('category');
+  const categoryFromUrl = PRODUCT_CATEGORIES.some(category => category.value === requestedCategory)
+    ? requestedCategory
+    : 'all';
+  const [selectedCategory, setSelectedCategory] = useState(categoryFromUrl);
+  const visibleProducts = selectedCategory === 'all'
+    ? products
+    : products.filter(product => inferProductCategory(product) === selectedCategory);
+  const availableCategories = PRODUCT_CATEGORIES.filter(category =>
+    products.some(product => inferProductCategory(product) === category.value)
+  );
 
   const fetchProducts = async (showLoading = false) => {
     try {
@@ -59,7 +71,10 @@ function ProductList() {
       if (searchTerm) {
         const term = searchTerm.toLowerCase();
         allProducts = allProducts.filter(
-          product => product.title?.toLowerCase().includes(term) || product.description?.toLowerCase().includes(term)
+          product =>
+            product.title?.toLowerCase().includes(term) ||
+            product.description?.toLowerCase().includes(term) ||
+            getProductCategoryLabel(product).toLowerCase().includes(term)
         );
       }
 
@@ -108,6 +123,10 @@ function ProductList() {
     };
   }, [searchTerm]);
 
+  useEffect(() => {
+    setSelectedCategory(categoryFromUrl);
+  }, [categoryFromUrl]);
+
   if (loading) {
     // Muestra 4 skeletons mientras carga
     return (
@@ -128,16 +147,41 @@ function ProductList() {
             Resultados para: <span>"{searchTerm}"</span>
           </h2>
           <p>
-            {products.length} producto{products.length !== 1 ? 's' : ''} encontrado{products.length !== 1 ? 's' : ''}
+            {visibleProducts.length} producto{visibleProducts.length !== 1 ? 's' : ''} encontrado{visibleProducts.length !== 1 ? 's' : ''}
           </p>
         </div>
       )}
+      {availableCategories.length > 1 && (
+        <nav className="product-category-filters" aria-label="Filtrar productos por categoría">
+          <button
+            type="button"
+            className={`product-category-filter${selectedCategory === 'all' ? ' is-selected' : ''}`}
+            aria-pressed={selectedCategory === 'all'}
+            onClick={() => setSelectedCategory('all')}
+          >
+            Todos
+          </button>
+          {availableCategories.map(category => (
+            <button
+              type="button"
+              key={category.value}
+              className={`product-category-filter${selectedCategory === category.value ? ' is-selected' : ''}`}
+              aria-pressed={selectedCategory === category.value}
+              onClick={() => setSelectedCategory(category.value)}
+            >
+              {category.label}
+            </button>
+          ))}
+        </nav>
+      )}
       <div className="product-list">
-        {products.length > 0 ? (
-          products.map(product => <ProductCard key={product.id} product={product} />)
+        {visibleProducts.length > 0 ? (
+          visibleProducts.map(product => <ProductCard key={product.id} product={product} />)
         ) : (
           <div className="no-products">
-            {searchTerm ? `No hay productos que coincidan con "${searchTerm}"` : 'No hay productos disponibles'}
+            {searchTerm
+              ? `No hay productos que coincidan con "${searchTerm}" en esta categoría`
+              : 'No hay productos disponibles en esta categoría'}
           </div>
         )}
       </div>

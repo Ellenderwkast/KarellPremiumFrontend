@@ -76,6 +76,17 @@
   gap: 0.5rem;
 }
 
+.item-size,
+.summary-size-badge {
+  color: var(--gray-600);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.item-size {
+  margin: 0.35rem 0 0;
+}
+
 .color-indicator {
   display: flex;
   align-items: center;

@@ -77,6 +77,7 @@ import {
   RECOGNIZED_SALE_STATUSES
 } from '../admin/analytics/periodUtils';
 import { ContentsDashboard, ContentsList, NewContent, EditContent } from '../admin/contents';
+import { getProductCategoryLabel, getProductSizes, inferProductCategory, normalizeSizes, PRODUCT_CATEGORIES } from '../utils/productCatalog';
 import { useAuthStore } from '../store/authStore';
 import { adminSettingsService, productService, authService, orderService, productInterestService } from '../services/api';
 import api, { getStaticUrl } from '../services/api';
@@ -210,6 +211,8 @@ export default function AdminPanel() {
     acquisitionCost: '',
     stock: '',
     sku: '',
+    category: '',
+    sizes: '',
     // Campos Coordinadora
     coordinadoraType: '',
     weight: '',
@@ -544,7 +547,7 @@ export default function AdminPanel() {
   };
   const handleNewProduct = () => { 
     // reset form data for a new product
-    setFormData({ title: '', description: '', price: '', acquisitionCost: '', stock: '', sku: '', coordinadoraType: '', weight: '', declaredValue: '', length: '', width: '', height: '' });
+    setFormData({ title: '', description: '', price: '', acquisitionCost: '', stock: '', sku: '', category: '', sizes: '', coordinadoraType: '', weight: '', declaredValue: '', length: '', width: '', height: '' });
     setColorVariants([]);
     setImagePreview(null);
     setAdditionalImageFiles([null, null]);
@@ -604,7 +607,14 @@ export default function AdminPanel() {
 
       // subir imágenes de variantes (si hay archivos nuevos)
       const nextColorVariants = Array.isArray(colorVariants)
-        ? colorVariants.map(v => ({ ...v, images: Array.isArray(v.images) ? [...v.images] : [] }))
+        ? colorVariants.map(v => {
+          const { sizesInput, ...variant } = v;
+          return {
+            ...variant,
+            sizes: formData.category === 'fashion' ? normalizeSizes(sizesInput ?? v.sizes) : [],
+            images: Array.isArray(v.images) ? [...v.images] : []
+          };
+        })
         : (Array.isArray(baseAttrs.colorVariants) ? baseAttrs.colorVariants : []);
       for (let vi = 0; vi < nextColorVariants.length; vi++) {
         const v = nextColorVariants[vi];
@@ -641,6 +651,10 @@ export default function AdminPanel() {
 
       const nextAttrs = {
         ...baseAttrs,
+        category: formData.category,
+        sizes: formData.category === 'fashion' && nextColorVariants.length === 0
+          ? normalizeSizes(formData.sizes)
+          : [],
         image: uploadedMain || null,
         gallery: galleryPaths.length > 0 ? galleryPaths : (Array.isArray(baseAttrs.gallery) ? baseAttrs.gallery : (Array.isArray(baseAttrs.images) ? baseAttrs.images : [])),
         colorVariants: nextColorVariants,
@@ -781,7 +795,14 @@ export default function AdminPanel() {
       })();
     }
   };
-  const addColorVariant = () => setColorVariants(prev => [...prev, { name: '', hex: '#ffffff', stock: 0, images: [] }]);
+  const addColorVariant = () => setColorVariants(prev => [...prev, {
+    name: '',
+    hex: '#ffffff',
+    stock: 0,
+    sizes: [],
+    sizesInput: formData.category === 'fashion' ? formData.sizes : '',
+    images: []
+  }]);
   const updateColorVariant = (i, key, val) => setColorVariants(prev => prev.map((v, idx) => idx === i ? { ...v, [key]: val } : v));
   const removeColorVariant = (i) => setColorVariants(prev => prev.filter((_, idx) => idx !== i));
   const moveColorVariant = (index, direction) => setColorVariants(previous => {
@@ -813,6 +834,8 @@ export default function AdminPanel() {
         acquisitionCost: p?.acquisitionCost ?? '',
         stock: p?.stock || '',
         sku: p?.sku || '',
+        category: attrs.category || inferProductCategory(p),
+        sizes: normalizeSizes(attrs.sizes).join(', '),
         coordinadoraType: attrs.coordinadoraType || attrs.coordinadora?.type || '',
         weight: attrs.weight || '',
         declaredValue: attrs.declaredValue || '',
@@ -850,6 +873,7 @@ export default function AdminPanel() {
         name: v?.name || '',
         hex: v?.hex || '#ffffff',
         stock: v?.stock || 0,
+        sizesInput: normalizeSizes(v?.sizes).join(', '),
         images: Array.isArray(v?.images) ? v.images.map(img => safeGet(img)).filter(Boolean) : []
       })));
       setShowForm(true);
@@ -1030,7 +1054,7 @@ export default function AdminPanel() {
     orderDate: toColombiaDateInputValue()
   });
   const [manualItems, setManualItems] = useState([
-    { productId: '', quantity: 1, color: '' }
+    { productId: '', quantity: 1, color: '', size: '' }
   ]);
   // Estado para items de edición de pedido
   const [editOrderItems, setEditOrderItems] = useState([]);
@@ -1152,19 +1176,19 @@ export default function AdminPanel() {
       shippingCost: '',
       orderDate: toColombiaDateInputValue()
     });
-    setManualItems([{ productId: '', quantity: 1, color: '' }]);
+    setManualItems([{ productId: '', quantity: 1, color: '', size: '' }]);
     setShowManualOrderModal(true);
   };
 
   const addManualItemRow = () => {
-    setManualItems(prev => [...(Array.isArray(prev) ? prev : []), { productId: '', quantity: 1, color: '' }]);
+    setManualItems(prev => [...(Array.isArray(prev) ? prev : []), { productId: '', quantity: 1, color: '', size: '' }]);
   };
 
   const removeManualItemRow = (index) => {
     setManualItems(prev => {
       const next = [...(Array.isArray(prev) ? prev : [])];
       next.splice(index, 1);
-      return next.length > 0 ? next : [{ productId: '', quantity: 1, color: '' }];
+      return next.length > 0 ? next : [{ productId: '', quantity: 1, color: '', size: '' }];
     });
   };
 
@@ -1195,13 +1219,20 @@ export default function AdminPanel() {
             return;
           }
         }
+        const selectedVariant = variants.find(variant => variant?.name === row?.color);
+        const availableSizes = getProductSizes(product, selectedVariant);
+        if (availableSizes.length > 0 && !availableSizes.includes(row?.size)) {
+          alert(`Selecciona una talla disponible para: ${product?.title || 'producto'} (fila ${i + 1})`);
+          return;
+        }
       }
 
       const itemsPayload = (Array.isArray(manualItems) ? manualItems : [])
         .map(r => ({
           productId: r.productId ? Number(r.productId) : null,
           quantity: Number(r.quantity) || 0,
-          color: (r.color || '').trim() || null
+          color: (r.color || '').trim() || null,
+          size: (r.size || '').trim() || null
         }))
         .filter(r => r.productId && r.quantity > 0);
 
@@ -1289,9 +1320,10 @@ export default function AdminPanel() {
         ? order.items.map(item => ({
             productId: item.productId ? String(item.productId) : '',
             quantity: item.quantity || 1,
-            color: item.color || ''
+            color: item.color || '',
+            size: item.size || ''
           }))
-        : [{ productId: '', quantity: 1, color: '' }]
+        : [{ productId: '', quantity: 1, color: '', size: '' }]
     );
     setShowEditOrderModal(true);
   };
@@ -1321,13 +1353,20 @@ export default function AdminPanel() {
             return;
           }
         }
+        const selectedVariant = variants.find(variant => variant?.name === row?.color);
+        const availableSizes = getProductSizes(product, selectedVariant);
+        if (availableSizes.length > 0 && !availableSizes.includes(row?.size)) {
+          alert(`Selecciona una talla disponible para: ${product?.title || 'producto'} (fila ${i + 1})`);
+          return;
+        }
       }
 
       const itemsPayload = (Array.isArray(editOrderItems) ? editOrderItems : [])
         .map(r => ({
           productId: r.productId ? Number(r.productId) : null,
           quantity: Number(r.quantity) || 0,
-          color: (r.color || '').trim() || null
+          color: (r.color || '').trim() || null,
+          size: (r.size || '').trim() || null
         }))
         .filter(r => r.productId && r.quantity > 0);
 
@@ -1514,7 +1553,8 @@ export default function AdminPanel() {
     items.forEach((item, index) => {
       const title = resolveInvoiceProductTitle(item, index, products);
       const variantColor = item.color || item.variantColor || item.selectedColor || item.productColor || '';
-      const displayTitle = variantColor ? `${title} - Color ${variantColor}` : title;
+      const selectedSize = item.size ? ` - Talla ${item.size}` : '';
+      const displayTitle = `${title}${variantColor ? ` - Color ${variantColor}` : ''}${selectedSize}`;
       const quantity = Number(item.quantity || 1);
       const unitPrice = Number(item.price || 0);
       const lineTotal = item.subtotal != null ? Number(item.subtotal) : unitPrice * quantity;
@@ -2416,6 +2456,25 @@ export default function AdminPanel() {
                           </Grid>
                         </Grid>
                         <Grid container spacing={2} className="mui-form-row">
+                          <Grid item xs={12} sm={6}>
+                            <FormControl fullWidth required>
+                              <InputLabel id="product-category-label">Categoría</InputLabel>
+                              <Select
+                                labelId="product-category-label"
+                                name="category"
+                                value={formData.category}
+                                label="Categoría"
+                                onChange={handleFormChange}
+                              >
+                                <MenuItem value="">Selecciona una categoría</MenuItem>
+                                {PRODUCT_CATEGORIES.map(category => (
+                                  <MenuItem key={category.value} value={category.value}>{category.label}</MenuItem>
+                                ))}
+                              </Select>
+                            </FormControl>
+                          </Grid>
+                        </Grid>
+                        <Grid container spacing={2} className="mui-form-row">
                           <Grid item xs={12}>
                             <TextField
                               label="Descripción"
@@ -2564,6 +2623,18 @@ export default function AdminPanel() {
                               <Grid item xs={12} sm={4}>
                                 <TextField label="Stock disponible" type="number" value={variant.stock} onChange={e => updateColorVariant(index, 'stock', parseInt(e.target.value) || 0)} fullWidth inputProps={{ min: 0, step: 1 }} />
                               </Grid>
+                              {formData.category === 'fashion' && (
+                                <Grid item xs={12}>
+                                  <TextField
+                                    label="Tallas disponibles"
+                                    value={variant.sizesInput ?? normalizeSizes(variant.sizes).join(', ')}
+                                    onChange={e => updateColorVariant(index, 'sizesInput', e.target.value)}
+                                    placeholder="Ej.: XS, S, M, L"
+                                    helperText="Escribe las tallas separadas por coma. La disponibilidad se comparte con el stock de este color."
+                                    fullWidth
+                                  />
+                                </Grid>
+                              )}
                             </Grid>
                             <Grid container spacing={2} className="mui-form-row">
                               {[0, 1, 2].map(imgIndex => (
@@ -2583,6 +2654,22 @@ export default function AdminPanel() {
                             </Button>
                           </Box>
                         ))}
+
+                        {formData.category === 'fashion' && colorVariants.length === 0 && (
+                          <Grid container spacing={2} className="mui-form-row">
+                            <Grid item xs={12}>
+                              <TextField
+                                label="Tallas disponibles"
+                                name="sizes"
+                                value={formData.sizes}
+                                onChange={handleFormChange}
+                                placeholder="Ej.: XS, S, M, L"
+                                helperText="Escribe las tallas separadas por coma. La disponibilidad se controla con el stock general del producto."
+                                fullWidth
+                              />
+                            </Grid>
+                          </Grid>
+                        )}
 
                         {/* Sección: Envío (Coordinadora) */}
                         <div className="mui-section-title" style={{ marginTop: 24 }}>Datos de Envío (Coordinadora)</div>
@@ -2707,6 +2794,7 @@ export default function AdminPanel() {
                               <span className="product-hidden-badge">Oculto</span>
                             )}
                           </div>
+                          <p className="product-category-admin">{getProductCategoryLabel(product)}</p>
                           <p className="price">${Number(product.price).toLocaleString('es-CO', { maximumFractionDigits: 0 })}</p>
                           <p className="stock">Stock: {product.stock}</p>
                           <p className="sku">SKU: {product.sku || 'N/A'}</p>
@@ -3678,6 +3766,7 @@ export default function AdminPanel() {
                           <th>Producto</th>
                           <th style={{ width: 110 }}>Cantidad</th>
                           <th style={{ width: 200 }}>Color</th>
+                          <th style={{ width: 130 }}>Talla</th>
                           <th style={{ width: 90 }}>Acción</th>
                         </tr>
                       </thead>
@@ -3687,6 +3776,8 @@ export default function AdminPanel() {
                           const product = pid ? (Array.isArray(products) ? products : []).find(p => Number(p.id) === pid) : null;
                           const variants = Array.isArray(product?.attributes?.colorVariants) ? product.attributes.colorVariants : [];
                           const requiresColor = variants.length > 0;
+                          const selectedVariant = variants.find(variant => variant?.name === row.color);
+                          const availableSizes = getProductSizes(product, selectedVariant);
                           return (
                             <tr key={idx}>
                               <td>
@@ -3695,7 +3786,7 @@ export default function AdminPanel() {
                                   value={row.productId}
                                   onChange={e => {
                                     const value = e.target.value;
-                                    setEditOrderItems(prev => prev.map((r, i) => i === idx ? { ...r, productId: value, color: '' } : r));
+                                    setEditOrderItems(prev => prev.map((r, i) => i === idx ? { ...r, productId: value, color: '', size: '' } : r));
                                   }}
                                   disabled={savingOrderEdit}
                                   required
@@ -3729,7 +3820,7 @@ export default function AdminPanel() {
                                     value={row.color}
                                     onChange={e => {
                                       const value = e.target.value;
-                                      setEditOrderItems(prev => prev.map((r, i) => i === idx ? { ...r, color: value } : r));
+                                      setEditOrderItems(prev => prev.map((r, i) => i === idx ? { ...r, color: value, size: '' } : r));
                                     }}
                                     disabled={savingOrderEdit || !row.productId}
                                     required
@@ -3746,6 +3837,25 @@ export default function AdminPanel() {
                                 )}
                               </td>
                               <td>
+                                {availableSizes.length > 0 ? (
+                                  <select
+                                    className="filter-select"
+                                    value={row.size || ''}
+                                    onChange={e => {
+                                      const value = e.target.value;
+                                      setEditOrderItems(prev => prev.map((r, i) => i === idx ? { ...r, size: value } : r));
+                                    }}
+                                    disabled={savingOrderEdit}
+                                    required
+                                  >
+                                    <option value="">Selecciona talla...</option>
+                                    {availableSizes.map(size => <option key={size} value={size}>{size}</option>)}
+                                  </select>
+                                ) : (
+                                  <span style={{ color: 'var(--gray-500)' }}>No aplica</span>
+                                )}
+                              </td>
+                              <td>
                                 <div className="action-buttons">
                                   <button
                                     type="button"
@@ -3753,7 +3863,7 @@ export default function AdminPanel() {
                                     onClick={() => setEditOrderItems(prev => {
                                       const next = [...prev];
                                       next.splice(idx, 1);
-                                      return next.length > 0 ? next : [{ productId: '', quantity: 1, color: '' }];
+                                      return next.length > 0 ? next : [{ productId: '', quantity: 1, color: '', size: '' }];
                                     })}
                                     disabled={savingOrderEdit}
                                     title="Quitar"
@@ -3773,7 +3883,7 @@ export default function AdminPanel() {
                     <button
                       type="button"
                       className="btn-sm btn-role"
-                      onClick={() => setEditOrderItems(prev => [...(Array.isArray(prev) ? prev : []), { productId: '', quantity: 1, color: '' }])}
+                      onClick={() => setEditOrderItems(prev => [...(Array.isArray(prev) ? prev : []), { productId: '', quantity: 1, color: '', size: '' }])}
                       disabled={savingOrderEdit}
                       title="Agregar producto"
                     >
@@ -4009,6 +4119,7 @@ export default function AdminPanel() {
                           <th>Producto</th>
                           <th style={{ width: 110 }}>Cantidad</th>
                           <th style={{ width: 200 }}>Color</th>
+                          <th style={{ width: 130 }}>Talla</th>
                           <th style={{ width: 90 }}>Acción</th>
                         </tr>
                       </thead>
@@ -4020,6 +4131,8 @@ export default function AdminPanel() {
                               const product = pid ? (Array.isArray(products) ? products : []).find(p => Number(p.id) === pid) : null;
                               const variants = Array.isArray(product?.attributes?.colorVariants) ? product.attributes.colorVariants : [];
                               const requiresColor = variants.length > 0;
+                              const selectedVariant = variants.find(variant => variant?.name === row.color);
+                              const availableSizes = getProductSizes(product, selectedVariant);
 
                               return (
                                 <>
@@ -4027,7 +4140,7 @@ export default function AdminPanel() {
                               <select
                                 className="filter-select"
                                 value={row.productId}
-                                onChange={(e) => updateManualItem(idx, { productId: e.target.value, color: '' })}
+                                onChange={(e) => updateManualItem(idx, { productId: e.target.value, color: '', size: '' })}
                                 disabled={creatingManualOrder}
                                 required
                               >
@@ -4055,7 +4168,7 @@ export default function AdminPanel() {
                                 <select
                                   className="filter-select"
                                   value={row.color}
-                                  onChange={(e) => updateManualItem(idx, { color: e.target.value })}
+                                  onChange={(e) => updateManualItem(idx, { color: e.target.value, size: '' })}
                                   disabled={creatingManualOrder || !row.productId}
                                   required
                                 >
@@ -4068,6 +4181,22 @@ export default function AdminPanel() {
                                 </select>
                               ) : (
                                 <span style={{ color: 'var(--gray-500)' }}>Sin variantes</span>
+                              )}
+                            </td>
+                            <td>
+                              {availableSizes.length > 0 ? (
+                                <select
+                                  className="filter-select"
+                                  value={row.size || ''}
+                                  onChange={e => updateManualItem(idx, { size: e.target.value })}
+                                  disabled={creatingManualOrder}
+                                  required
+                                >
+                                  <option value="">Selecciona talla...</option>
+                                  {availableSizes.map(size => <option key={size} value={size}>{size}</option>)}
+                                </select>
+                              ) : (
+                                <span style={{ color: 'var(--gray-500)' }}>No aplica</span>
                               )}
                             </td>
                             <td>
@@ -4370,6 +4499,11 @@ export default function AdminPanel() {
                             {item.color && (
                               <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#6c757d' }}>
                                 Color: {item.color}
+                              </p>
+                            )}
+                            {item.size && (
+                              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#6c757d' }}>
+                                Talla: {item.size}
                               </p>
                             )}
                           </div>

@@ -344,7 +344,10 @@ export const adminSettingsService = {
   updatePreferences: preferences => api.put('/site-settings/admin/preferences', preferences),
   getHomepageBackground: () => api.get('/site-settings/homepage-background'),
   uploadHomepageBackground: formData => api.post('/site-settings/admin/homepage-background', formData),
-  resetHomepageBackground: () => api.delete('/site-settings/admin/homepage-background')
+  resetHomepageBackground: () => api.delete('/site-settings/admin/homepage-background'),
+  getPublicLegalContent: () => api.get('/site-settings/legal-content'),
+  getLegalContent: () => api.get('/site-settings/admin/legal-content'),
+  updateLegalContent: (document, content) => api.put('/site-settings/admin/legal-content', { document, content })
 };
 
 export const orderService = {

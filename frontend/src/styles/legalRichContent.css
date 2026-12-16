@@ -1,0 +1,40 @@
+.legal-rich-content {
+  color: inherit;
+  line-height: 1.7;
+}
+
+.legal-rich-content h1,
+.legal-rich-content h2 {
+  margin: 1.5rem 0 0.65rem;
+  color: var(--gray-900, #111827);
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+
+.legal-rich-content h3,
+.legal-rich-content h4 {
+  margin: 1.1rem 0 0.45rem;
+  color: var(--gray-800, #1f2937);
+  font-size: 1rem;
+}
+
+.legal-rich-content p,
+.legal-rich-content blockquote {
+  margin: 0 0 0.9rem;
+}
+
+.legal-rich-content ul,
+.legal-rich-content ol {
+  margin: 0 0 1rem;
+  padding-left: 1.5rem;
+}
+
+.legal-rich-content li + li {
+  margin-top: 0.35rem;
+}
+
+.legal-rich-content a {
+  color: var(--primary-color, #2563eb);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}

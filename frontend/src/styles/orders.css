@@ -195,6 +195,13 @@
 
 .item-color-badge { margin-left: 8px; }
 
+.summary-size-badge {
+  margin-left: 0.25rem;
+  color: var(--gray-600);
+  font-size: 0.82em;
+  font-weight: 650;
+}
+
 .color-dot {
   display: inline-block;
   width: 10px;

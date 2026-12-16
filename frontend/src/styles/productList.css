@@ -1,7 +1,38 @@
 .product-list-wrapper {
   width: 100%;
   display: flex;
+  flex-direction: column;
   justify-content: center;
+}
+
+.product-category-filters {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.product-category-filter {
+  min-height: 36px;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--gray-200, #e5e7eb);
+  border-radius: 999px;
+  color: var(--gray-700, #374151);
+  background: var(--surface-color, #fff);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.product-category-filter:hover,
+.product-category-filter.is-selected {
+  border-color: var(--primary-color, #2563eb);
+  color: var(--primary-color, #2563eb);
+  background: color-mix(in srgb, var(--primary-color, #2563eb) 8%, white);
 }
 
 .search-results-header {
@@ -12,6 +43,21 @@
   padding: 0; /* no card look */
   background: transparent;
   flex-direction: column;
+}
+
+.product-category-filters {
+  gap: 0.35rem;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  padding: 0.1rem 0 0.35rem;
+  scrollbar-width: thin;
+}
+
+.product-category-filter {
+  min-height: 32px;
+  flex: 0 0 auto;
+  padding: 0.32rem 0.65rem;
+  font-size: 0.75rem;
 }
 
 .search-results-header h2 {

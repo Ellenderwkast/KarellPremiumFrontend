@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgePercent, Headset, ShieldCheck, Truck } from 'lucide-react';
+import { BadgePercent, Cable, Headphones, Headset, ShieldCheck, Shirt, Truck, Watch } from 'lucide-react';
 import ProductList from '../components/ProductList';
 import SearchBar from '../components/SearchBar';
 import SEO from '../components/SEO';
@@ -75,8 +75,8 @@ function Home() {
   return (
     <div className="home">
       <SEO
-        title="Audífonos Bluetooth y Accesorios Tecnológicos al Mejor Precio Colombia"
-        description="Compra audífonos Bluetooth, relojes inteligentes y accesorios tecnológicos en Colombia. Envíos rápidos, pago contra entrega y garantía."
+        title="Tecnología, accesorios y moda en Colombia"
+        description="Explora tecnología, accesorios y moda en Karell Premium. Compra en línea con opciones de pago seguras, envío a toda Colombia y atención cercana."
         appendBrand={false}
       />
       <StructuredData type="breadcrumb" data={breadcrumbData} />
@@ -101,16 +101,41 @@ function Home() {
           <div className="hero-content">
             <div className="hero-row-flex">
               <div className="hero-titles">
-                <h1 className="sr-only">Audífonos Bluetooth y Accesorios Tecnológicos al Mejor Precio Colombia</h1>
+                <h1 className="sr-only">Tecnología, accesorios y moda para tu día a día</h1>
                 <p className="hero-description">
-                  <span className="hero-copy">Descubre los mejores productos con los mejores</span>{' '}
-                  <span className="hero-price-desktop">precios</span>
+                  <span className="hero-copy">Tecnología, accesorios y moda elegidos para acompañarte cada día.</span>
                 </p>
-                <span className="hero-price-mobile">precios</span>
               </div>
               <Link to="/products" className="btn btn-primary btn-lg hero-cta">Explorar productos</Link>
             </div>
             <div className="hero-search"><SearchBar /></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="store-categories" aria-labelledby="store-categories-title">
+        <div className="container">
+          <div className="store-categories-heading">
+            <span>Explora la tienda</span>
+            <h2 id="store-categories-title">Encuentra lo que va contigo</h2>
+            <p>Tecnología, accesorios y moda reunidos en un solo lugar.</p>
+          </div>
+          <div className="store-categories-grid">
+            {[
+              { key: 'audio', title: 'Audio y audífonos', Icon: Headphones, description: 'Sonido para cada momento' },
+              { key: 'smartwatches', title: 'Relojes inteligentes', Icon: Watch, description: 'Tecnología a tu ritmo' },
+              { key: 'tech-accessories', title: 'Accesorios tecnológicos', Icon: Cable, description: 'Complementos prácticos' },
+              { key: 'fashion', title: 'Moda y ropa', Icon: Shirt, description: 'Estilo para tu día a día' }
+            ].map(({ key, title, Icon, description }) => (
+              <Link className="store-category-card" to={`/products?category=${key}`} key={key}>
+                <span className="store-category-icon"><Icon size={22} aria-hidden="true" /></span>
+                <span className="store-category-copy">
+                  <strong>{title}</strong>
+                  <small>{description}</small>
+                </span>
+                <span className="store-category-arrow" aria-hidden="true">→</span>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
