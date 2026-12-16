@@ -814,7 +814,7 @@
   position: relative;
   z-index: 1;
   padding: clamp(2rem, 5vw, 3.75rem) 0;
-  background: var(--surface-color, #fff);
+  background: transparent;
 }
 
 .store-categories-heading {
@@ -823,8 +823,12 @@
 }
 
 .store-categories-heading > span {
-  color: var(--primary-color, #2563eb);
-  font-size: 0.75rem;
+  display: inline-block;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(15, 23, 42, 0.45);
+  font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -832,13 +836,15 @@
 
 .store-categories-heading h2 {
   margin: 0.35rem 0;
-  color: var(--gray-900, #111827);
+  color: #fff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
   font-size: clamp(1.35rem, 2.8vw, 2rem);
 }
 
 .store-categories-heading p {
   margin: 0;
-  color: var(--gray-600, #4b5563);
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
 }
 
 .store-categories-grid {
@@ -854,10 +860,12 @@
   align-items: center;
   gap: 0.7rem;
   padding: 0.85rem;
-  border: 1px solid var(--gray-200, #e5e7eb);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 14px;
-  color: inherit;
-  background: var(--surface-color, #fff);
+  color: #fff;
+  background: rgba(15, 23, 42, 0.46);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   text-decoration: none;
   transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
@@ -876,7 +884,7 @@
   place-items: center;
   border-radius: 12px;
   color: var(--primary-color, #2563eb);
-  background: color-mix(in srgb, var(--primary-color, #2563eb) 10%, white);
+  background: rgba(37, 99, 235, 0.2);
 }
 
 .store-category-copy {
@@ -886,19 +894,19 @@
 }
 
 .store-category-copy strong {
-  color: var(--gray-900, #111827);
+  color: #fff;
   font-size: 0.88rem;
   line-height: 1.25;
 }
 
 .store-category-copy small {
-  color: var(--gray-600, #4b5563);
+  color: rgba(255, 255, 255, 0.78);
   font-size: 0.74rem;
 }
 
 .store-category-arrow {
   margin-left: auto;
-  color: var(--gray-400, #9ca3af);
+  color: rgba(255, 255, 255, 0.7);
   font-size: 1.2rem;
 }
 

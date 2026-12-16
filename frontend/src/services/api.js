@@ -380,6 +380,10 @@ export const productInterestService = {
   delete: (id) => api.delete(`/product-interest/${id}`)
 };
 
+export const pqrService = {
+  submit: data => api.post('/pqr', data)
+};
+
 export const reviewService = {
   listByProduct: (productId) => api.get(`/products/${productId}/reviews`),
   createForProduct: (productId, data) => api.post(`/products/${productId}/reviews`, data),

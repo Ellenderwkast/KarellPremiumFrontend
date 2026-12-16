@@ -249,6 +249,7 @@ export default function AdminPanel() {
   const [orderSearch, setOrderSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [channelFilter, setChannelFilter] = useState('');
+  const [orderSort, setOrderSort] = useState('id_desc');
   const [ordersPage, setOrdersPage] = useState(1);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showOrderModal, setShowOrderModal] = useState(false);
@@ -274,10 +275,6 @@ export default function AdminPanel() {
   const INTERESTS_PAGE_SIZE = 100;
   const AUDIT_PAGE_SIZE = 100;
   const USERS_PAGE_SIZE = 100;
-
-  const ordersTotal = Array.isArray(orders) ? orders.length : 0;
-  const ordersTotalPages = Math.max(1, Math.ceil(ordersTotal / ORDERS_PAGE_SIZE));
-  const clampedOrdersPage = Math.max(1, Math.min(ordersPage, ordersTotalPages));
 
   // Determina la pestaña activa según la ruta
   const activeTab = useMemo(() => {
@@ -318,9 +315,35 @@ export default function AdminPanel() {
     if (channelFilter && ((o.sourceChannel || '').toString().toLowerCase() !== channelFilter)) return false;
     return true;
   });
+  const sortedOrders = [...filteredOrders].sort((a, b) => {
+    const idDifference = (Number(b.id) || 0) - (Number(a.id) || 0);
+    const dateA = Date.parse(a.createdAt) || 0;
+    const dateB = Date.parse(b.createdAt) || 0;
+    const totalA = Number(a.total) || 0;
+    const totalB = Number(b.total) || 0;
+
+    switch (orderSort) {
+      case 'id_asc':
+        return -idDifference;
+      case 'date_desc':
+        return (dateB - dateA) || idDifference;
+      case 'date_asc':
+        return (dateA - dateB) || idDifference;
+      case 'total_desc':
+        return (totalB - totalA) || idDifference;
+      case 'total_asc':
+        return (totalA - totalB) || idDifference;
+      case 'id_desc':
+      default:
+        return idDifference;
+    }
+  });
+  const ordersTotal = sortedOrders.length;
+  const ordersTotalPages = Math.max(1, Math.ceil(ordersTotal / ORDERS_PAGE_SIZE));
+  const clampedOrdersPage = Math.max(1, Math.min(ordersPage, ordersTotalPages));
   const ordersStartIndex = (clampedOrdersPage - 1) * ORDERS_PAGE_SIZE;
   const ordersEndIndexExclusive = Math.min(ordersStartIndex + ORDERS_PAGE_SIZE, ordersTotal);
-  const pagedOrders = filteredOrders.slice(ordersStartIndex, ordersEndIndexExclusive);
+  const pagedOrders = sortedOrders.slice(ordersStartIndex, ordersEndIndexExclusive);
 
   // Funciones de carga y acciones reales (intentan usar los servicios API)
   const loadData = async () => {
@@ -608,10 +631,12 @@ export default function AdminPanel() {
       // subir imágenes de variantes (si hay archivos nuevos)
       const nextColorVariants = Array.isArray(colorVariants)
         ? colorVariants.map(v => {
-          const { sizesInput, ...variant } = v;
+          const { sizesInput, descriptionInput, ...variant } = v;
+          const variantDescription = String(descriptionInput ?? variant.description ?? '').trim();
           return {
             ...variant,
             sizes: formData.category === 'fashion' ? normalizeSizes(sizesInput ?? v.sizes) : [],
+            description: variantDescription || null,
             images: Array.isArray(v.images) ? [...v.images] : []
           };
         })
@@ -652,9 +677,7 @@ export default function AdminPanel() {
       const nextAttrs = {
         ...baseAttrs,
         category: formData.category,
-        sizes: formData.category === 'fashion' && nextColorVariants.length === 0
-          ? normalizeSizes(formData.sizes)
-          : [],
+        sizes: formData.category === 'fashion' ? normalizeSizes(formData.sizes) : [],
         image: uploadedMain || null,
         gallery: galleryPaths.length > 0 ? galleryPaths : (Array.isArray(baseAttrs.gallery) ? baseAttrs.gallery : (Array.isArray(baseAttrs.images) ? baseAttrs.images : [])),
         colorVariants: nextColorVariants,
@@ -800,7 +823,8 @@ export default function AdminPanel() {
     hex: '#ffffff',
     stock: 0,
     sizes: [],
-    sizesInput: formData.category === 'fashion' ? formData.sizes : '',
+    sizesInput: '',
+    descriptionInput: '',
     images: []
   }]);
   const updateColorVariant = (i, key, val) => setColorVariants(prev => prev.map((v, idx) => idx === i ? { ...v, [key]: val } : v));
@@ -834,7 +858,7 @@ export default function AdminPanel() {
         acquisitionCost: p?.acquisitionCost ?? '',
         stock: p?.stock || '',
         sku: p?.sku || '',
-        category: attrs.category || inferProductCategory(p),
+        category: inferProductCategory(p),
         sizes: normalizeSizes(attrs.sizes).join(', '),
         coordinadoraType: attrs.coordinadoraType || attrs.coordinadora?.type || '',
         weight: attrs.weight || '',
@@ -874,6 +898,7 @@ export default function AdminPanel() {
         hex: v?.hex || '#ffffff',
         stock: v?.stock || 0,
         sizesInput: normalizeSizes(v?.sizes).join(', '),
+        descriptionInput: v?.description || '',
         images: Array.isArray(v?.images) ? v.images.map(img => safeGet(img)).filter(Boolean) : []
       })));
       setShowForm(true);
@@ -1286,16 +1311,21 @@ export default function AdminPanel() {
 
   const handleUpdateOrderStatus = async (orderId, newStatus) => {
     try {
-      await orderService.updateStatus(orderId, newStatus);
-      await loadData();
-      alert('Estado actualizado correctamente');
-      if (showOrderModal) {
-        const updated = orders.find(o => o.id === orderId);
-        setSelectedOrder({ ...updated });
+      const response = await orderService.updateStatus(orderId, newStatus);
+      const updatedOrder = response?.data;
+      if (!updatedOrder || String(updatedOrder.id) !== String(orderId)) {
+        throw new Error('La respuesta del servidor no contiene el pedido actualizado.');
       }
+      setOrders(current => current.map(order => (
+        String(order.id) === String(orderId) ? { ...order, ...updatedOrder } : order
+      )));
+      setSelectedOrder(current => (
+        String(current?.id) === String(orderId) ? { ...current, ...updatedOrder } : current
+      ));
+      alert('Estado actualizado correctamente');
     } catch (error) {
       console.error('Error actualizando estado:', error);
-      alert('Error al actualizar el estado');
+      alert(error?.response?.data?.message || 'Error al actualizar el estado');
     }
   };
 
@@ -2474,6 +2504,21 @@ export default function AdminPanel() {
                             </FormControl>
                           </Grid>
                         </Grid>
+                        {formData.category === 'fashion' && (
+                          <Grid container spacing={2} className="mui-form-row">
+                            <Grid item xs={12}>
+                              <TextField
+                                label="Tallas base del producto"
+                                name="sizes"
+                                value={formData.sizes}
+                                onChange={handleFormChange}
+                                placeholder="Ej.: XS, S, M, L"
+                                helperText="Se aplican a todos los colores sin tallas específicas. Puedes definir excepciones en cada variante."
+                                fullWidth
+                              />
+                            </Grid>
+                          </Grid>
+                        )}
                         <Grid container spacing={2} className="mui-form-row">
                           <Grid item xs={12}>
                             <TextField
@@ -2626,15 +2671,28 @@ export default function AdminPanel() {
                               {formData.category === 'fashion' && (
                                 <Grid item xs={12}>
                                   <TextField
-                                    label="Tallas disponibles"
+                                    label={`Tallas específicas${variant.name ? ` · ${variant.name}` : ' para este color'}`}
                                     value={variant.sizesInput ?? normalizeSizes(variant.sizes).join(', ')}
                                     onChange={e => updateColorVariant(index, 'sizesInput', e.target.value)}
                                     placeholder="Ej.: XS, S, M, L"
-                                    helperText="Escribe las tallas separadas por coma. La disponibilidad se comparte con el stock de este color."
+                                    helperText="Opcional. Si lo dejas vacío, se usarán las tallas base del producto."
                                     fullWidth
                                   />
                                 </Grid>
                               )}
+                              <Grid item xs={12}>
+                                <TextField
+                                  label={`Descripción del color${variant.name ? ` · ${variant.name}` : ''} (opcional)`}
+                                  value={variant.descriptionInput ?? variant.description ?? ''}
+                                  onChange={e => updateColorVariant(index, 'descriptionInput', e.target.value)}
+                                  placeholder="Describe detalles que solo correspondan a este color o variante."
+                                  fullWidth
+                                  multiline
+                                  minRows={2}
+                                  maxRows={5}
+                                  inputProps={{ maxLength: 10000 }}
+                                />
+                              </Grid>
                             </Grid>
                             <Grid container spacing={2} className="mui-form-row">
                               {[0, 1, 2].map(imgIndex => (
@@ -2654,22 +2712,6 @@ export default function AdminPanel() {
                             </Button>
                           </Box>
                         ))}
-
-                        {formData.category === 'fashion' && colorVariants.length === 0 && (
-                          <Grid container spacing={2} className="mui-form-row">
-                            <Grid item xs={12}>
-                              <TextField
-                                label="Tallas disponibles"
-                                name="sizes"
-                                value={formData.sizes}
-                                onChange={handleFormChange}
-                                placeholder="Ej.: XS, S, M, L"
-                                helperText="Escribe las tallas separadas por coma. La disponibilidad se controla con el stock general del producto."
-                                fullWidth
-                              />
-                            </Grid>
-                          </Grid>
-                        )}
 
                         {/* Sección: Envío (Coordinadora) */}
                         <div className="mui-section-title" style={{ marginTop: 24 }}>Datos de Envío (Coordinadora)</div>
@@ -3162,12 +3204,18 @@ export default function AdminPanel() {
                           className="search-input"
                           placeholder="Buscar por ID, cliente o email..."
                           value={orderSearch}
-                          onChange={(e) => setOrderSearch(e.target.value)}
+                          onChange={(e) => {
+                            setOrderSearch(e.target.value);
+                            setOrdersPage(1);
+                          }}
                         />
                         <select
                           className="filter-select"
                           value={channelFilter}
-                          onChange={(e) => setChannelFilter(e.target.value)}
+                          onChange={(e) => {
+                            setChannelFilter(e.target.value);
+                            setOrdersPage(1);
+                          }}
                           title="Filtrar por canal"
                         >
                           <option value="">Todos los canales</option>
@@ -3181,9 +3229,29 @@ export default function AdminPanel() {
                           <option value="other">Otro</option>
                         </select>
                         <select
+                          className="filter-select order-sort-select"
+                          value={orderSort}
+                          onChange={(e) => {
+                            setOrderSort(e.target.value);
+                            setOrdersPage(1);
+                          }}
+                          title="Ordenar pedidos"
+                          aria-label="Ordenar pedidos"
+                        >
+                          <option value="id_desc">Pedido más reciente</option>
+                          <option value="id_asc">Pedido más antiguo</option>
+                          <option value="date_desc">Fecha: más reciente</option>
+                          <option value="date_asc">Fecha: más antigua</option>
+                          <option value="total_desc">Total: mayor a menor</option>
+                          <option value="total_asc">Total: menor a mayor</option>
+                        </select>
+                        <select
                           className="filter-select"
                           value={statusFilter}
-                          onChange={(e) => setStatusFilter(e.target.value)}
+                          onChange={(e) => {
+                            setStatusFilter(e.target.value);
+                            setOrdersPage(1);
+                          }}
                         >
                           <option value="">Todos los estados</option>
                           <option value="pending">Pendiente</option>
@@ -3205,6 +3273,11 @@ export default function AdminPanel() {
                         </button>
                         </div>
                       </div>
+                      {orders.length > 0 && (
+                        <p className="orders-id-note">
+                          El conteo corresponde a pedidos existentes o coincidentes con los filtros. Los IDs no se reutilizan al borrar; por eso el ID más alto puede superar el total mostrado.
+                        </p>
+                      )}
 
                       {filteredOrders.length === 0 ? (
                         <p className="info-text">
@@ -3915,15 +3988,15 @@ export default function AdminPanel() {
       {/* ========== MODAL VENTA EXTERNA ========== */}
       {showManualOrderModal && (
         <div className="modal-overlay" onClick={() => setShowManualOrderModal(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
+          <div className="modal-content manual-order-modal-content" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <h2>Registrar venta externa</h2>
               <button className="modal-close" onClick={() => setShowManualOrderModal(false)}><X aria-hidden="true" /></button>
             </div>
 
-            <form onSubmit={handleCreateManualOrder}>
+            <form className="manual-order-form" onSubmit={handleCreateManualOrder}>
               <div className="modal-body">
-                <div className="form-row">
+                <div className="manual-order-fields">
                   <div className="form-group">
                     <label>Canal *</label>
                     <select
@@ -3943,7 +4016,6 @@ export default function AdminPanel() {
                       <option value="web">Web</option>
                     </select>
                   </div>
-
                   <div className="form-group">
                     <label>Estado</label>
                     <select
@@ -3956,9 +4028,6 @@ export default function AdminPanel() {
                       <option value="pending">Pendiente</option>
                     </select>
                   </div>
-                </div>
-
-                <div className="form-row">
                   <div className="form-group">
                     <label>Fecha de la venta *</label>
                     <input
@@ -3970,9 +4039,6 @@ export default function AdminPanel() {
                       required
                     />
                   </div>
-                </div>
-
-                <div className="form-row">
                   <div className="form-group">
                     <label>Cliente</label>
                     <input
@@ -3993,9 +4059,6 @@ export default function AdminPanel() {
                       placeholder="WhatsApp / teléfono (opcional)"
                     />
                   </div>
-                </div>
-
-                <div className="form-row">
                   <div className="form-group">
                     <label>Email</label>
                     <input
@@ -4010,7 +4073,6 @@ export default function AdminPanel() {
                       <small className="error">El correo ingresado no es válido. Verifica el formato: usuario@correo.com.</small>
                     )}
                   </div>
-
                   <div className="form-group">
                     <label>Subtotal de productos (editable) *</label>
                     <input
@@ -4027,22 +4089,6 @@ export default function AdminPanel() {
                       Ingresa el precio final de los productos. Si aplicaste descuento, registra aquí el subtotal ya descontado.
                     </small>
                   </div>
-                  <div className="form-group">
-                    <label>Total cobrado al cliente</label>
-                    <input
-                      type="text"
-                      value={`$${(
-                        (Number(String(manualOrderData.subtotal).replace(',', '.')) || 0) +
-                        (Number(String(manualOrderData.shippingCost).replace(',', '.')) || 0)
-                      ).toLocaleString('es-CO', { maximumFractionDigits: 2 })}`}
-                      readOnly
-                      disabled={creatingManualOrder}
-                    />
-                    <small className="manual-sale-pricing-note">Subtotal de productos + envío cobrado.</small>
-                  </div>
-                </div>
-
-                <div className="form-row">
                   <div className="form-group">
                     <label>Método de pago</label>
                     <select
@@ -4072,9 +4118,6 @@ export default function AdminPanel() {
                       disabled={creatingManualOrder}
                     />
                   </div>
-                </div>
-
-                <div className="form-row">
                   <div className="form-group">
                     <label>Ciudad</label>
                     <input
@@ -4097,9 +4140,22 @@ export default function AdminPanel() {
                       placeholder="Ej: 12000"
                     />
                   </div>
+                  <div className="form-group manual-order-total">
+                    <label>Total cobrado al cliente</label>
+                    <input
+                      type="text"
+                      value={`$${(
+                        (Number(String(manualOrderData.subtotal).replace(',', '.')) || 0) +
+                        (Number(String(manualOrderData.shippingCost).replace(',', '.')) || 0)
+                      ).toLocaleString('es-CO', { maximumFractionDigits: 2 })}`}
+                      readOnly
+                      disabled={creatingManualOrder}
+                    />
+                    <small className="manual-sale-pricing-note">Subtotal de productos + envío cobrado.</small>
+                  </div>
                 </div>
 
-                <div className="form-group">
+                <div className="form-group manual-order-address">
                   <label>Dirección</label>
                   <textarea
                     value={manualOrderData.shippingAddress}

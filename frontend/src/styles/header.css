@@ -1789,3 +1789,33 @@
     padding: 0.15rem 0.45rem !important;
   }
 }
+
+@media (max-width: 900px) {
+  .header .logo {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .header .logo-image {
+    width: 62px;
+    max-width: 62px;
+  }
+
+  .header .header-search-mobile {
+    min-width: 0;
+    margin-right: 2px;
+    gap: 0.25rem;
+  }
+
+  .header .header-search-mobile .search-bar,
+  .header .header-search-mobile .search-input {
+    min-width: 0;
+  }
+
+  .header .menu-toggle {
+    width: 36px;
+    height: 36px;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}

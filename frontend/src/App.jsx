@@ -26,6 +26,7 @@ const PaymentResult = lazy(() => import('./pages/PaymentResult'));
 const PaymentReturn = lazy(() => import('./pages/PaymentReturn'));
 const BlogList = lazy(() => import('./pages/blog/BlogList'));
 const BlogPost = lazy(() => import('./pages/blog/BlogPost'));
+const PqrPage = lazy(() => import('./pages/PqrPage'));
 
 function App() {
   return (
@@ -61,6 +62,7 @@ function App() {
             <Route path="/create-account" element={<CreateAccountFromOrder />} />
             <Route path="/terms" element={<TermsOfService />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/pqr" element={<PqrPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/cotizar-demo" element={<CotizarCoordinadoraDemo />} />

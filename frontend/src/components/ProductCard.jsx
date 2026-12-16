@@ -61,6 +61,9 @@ function ProductCard({ product }) {
   const availableStock = hasColorVariants
     ? Number(selectedColor?.stock ?? 0)
     : Number(product.stock ?? 0);
+  const stockLabel = Number.isFinite(availableStock)
+    ? `${availableStock} ${availableStock === 1 ? 'disponible' : 'disponibles'}`
+    : '';
 
   const inc = () => setQuantity(q => Math.min(Math.max(availableStock, 1), q + 1));
   const dec = () => setQuantity(q => Math.max(1, q - 1));
@@ -248,9 +251,7 @@ function ProductCard({ product }) {
             </span>
           )}
             <span className="product-stock">
-              {hasColorVariants
-                ? `${Number(selectedColor?.stock ?? 0)} disponibles`
-                : `${product.stock != null ? `${product.stock} disponibles` : ''}`}
+              {stockLabel}
             </span>
         </div>
 
@@ -284,7 +285,6 @@ function ProductCard({ product }) {
             </button>
           </div>
         </div>
-        {availableStock === 0 && <div className="out-of-stock out-of-stock-red">Agotado</div>}
       </div>
     </div>
   );

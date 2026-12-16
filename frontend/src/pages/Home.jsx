@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgePercent, Cable, Headphones, Headset, ShieldCheck, Shirt, Truck, Watch } from 'lucide-react';
+import { AudioLines, BadgePercent, Cable, Headset, ShieldCheck, ShoppingBag, Truck, Watch } from 'lucide-react';
 import ProductList from '../components/ProductList';
 import SearchBar from '../components/SearchBar';
 import SEO from '../components/SEO';
@@ -11,20 +11,8 @@ import { adminSettingsService, experienceCardService } from '../services/api';
 import '../styles/home.css';
 import '../styles/products.css';
 
-const DEFAULT_EXPERIENCE_CARDS = [
-  { defaultKey: 'running', title: 'Running & Deporte', description: 'Audífonos perfectos para tus entrenamientos más intensos', imageUrl: 'descubre/running.webp', imageAlt: 'Corriendo con audífonos', imagePosition: 'center' },
-  { defaultKey: 'fitness', title: 'Gimnasio & Fitness', description: 'Sonido motivador para alcanzar tus metas', imageUrl: 'descubre/gym.webp', imageAlt: 'Gimnasio con audífonos', imagePosition: 'center' },
-  { defaultKey: 'comfort', title: 'Cómodos', description: 'Cómodos para cualquier tipo de situación', imageUrl: 'descubre/comodidad.webp', imageAlt: 'Audífonos cómodos para el día a día', imagePosition: 'center' },
-  { defaultKey: 'waterproof', title: 'Resistentes al agua', description: 'Entrenamientos bajo la lluvia sin preocupaciones', imageUrl: 'descubre/lluvia.webp', imageAlt: 'Audífonos resistentes al agua', imagePosition: '50% 12%' },
-  { defaultKey: 'battery', title: 'Batería duradera', description: 'Hasta 30 horas de música sin interrupciones', imageUrl: 'descubre/bateria.webp', imageAlt: 'Batería de larga duración', imagePosition: 'center' },
-  { defaultKey: 'noise-cancelling', title: 'Cancelación de ruido', description: 'Sumérgete en tu música sin distracciones', imageUrl: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=500&q=80', imageAlt: 'Audífonos con cancelación de ruido', imagePosition: '50% 40%' },
-  { defaultKey: 'meditation', title: 'Yoga & Meditación', description: 'Sonido cristalino para tu práctica mindful', imageUrl: 'descubre/meditacion.webp', imageAlt: 'Yoga y meditación con música', imagePosition: 'center' },
-  { defaultKey: 'work-study', title: 'Trabajo & Estudio', description: 'Concentración total con audio de alta calidad', imageUrl: 'descubre/estudio.webp', imageAlt: 'Audífonos para trabajo y estudio', imagePosition: 'center' },
-  { defaultKey: 'travel', title: 'Viajes & Aventuras', description: 'Tu compañero ideal para cada travesía', imageUrl: 'descubre/viaje.webp', imageAlt: 'Viajes y aventuras con audífonos', imagePosition: '50% 25%' }
-];
-
 function Home() {
-  const [experienceCards, setExperienceCards] = useState(DEFAULT_EXPERIENCE_CARDS);
+  const [experienceCards, setExperienceCards] = useState([]);
   const [backgroundMedia, setBackgroundMedia] = useState(null);
 
   useEffect(() => {
@@ -122,10 +110,10 @@ function Home() {
           </div>
           <div className="store-categories-grid">
             {[
-              { key: 'audio', title: 'Audio y audífonos', Icon: Headphones, description: 'Sonido para cada momento' },
+              { key: 'audio', title: 'Audio y audífonos', Icon: AudioLines, description: 'Sonido para cada momento' },
               { key: 'smartwatches', title: 'Relojes inteligentes', Icon: Watch, description: 'Tecnología a tu ritmo' },
               { key: 'tech-accessories', title: 'Accesorios tecnológicos', Icon: Cable, description: 'Complementos prácticos' },
-              { key: 'fashion', title: 'Moda y ropa', Icon: Shirt, description: 'Estilo para tu día a día' }
+              { key: 'fashion', title: 'Moda y ropa', Icon: ShoppingBag, description: 'Estilo para tu día a día' }
             ].map(({ key, title, Icon, description }) => (
               <Link className="store-category-card" to={`/products?category=${key}`} key={key}>
                 <span className="store-category-icon"><Icon size={22} aria-hidden="true" /></span>
@@ -143,13 +131,11 @@ function Home() {
       <section className="featured-products">
         <div className="products-page">
           <div className="container">
-            <div className="products-header"><h2 className="featured-products-title">Productos destacados</h2></div>
             <ProductList />
           </div>
         </div>
       </section>
 
-      {/* Carousel de variantes solicitado: entre Productos destacados y Vive la experiencia */}
       <VariantCarousel interval={4500} />
 
       {experienceCards.length > 0 && (
@@ -186,20 +172,20 @@ function Home() {
         <div className="container">
           <div className="features-grid">
             <div className="feature">
-              <h3><Truck className="feature-icon" aria-hidden="true" /> Envío rápido</h3>
-              <p>Entrega en 2-5 días hábiles</p>
+              <h3><Truck className="feature-icon" aria-hidden="true" /> Envío según destino</h3>
+              <p>Consulta el costo y la fecha estimada en el checkout.</p>
             </div>
             <div className="feature">
-              <h3><BadgePercent className="feature-icon" aria-hidden="true" /> Precios bajos</h3>
-              <p>Los mejores precios del mercado</p>
+              <h3><BadgePercent className="feature-icon" aria-hidden="true" /> Precios claros</h3>
+              <p>Revisa el precio y las condiciones en cada producto.</p>
             </div>
             <div className="feature">
-              <h3><ShieldCheck className="feature-icon" aria-hidden="true" /> Seguridad garantizada</h3>
-              <p>Pago seguro y protegido</p>
+              <h3><ShieldCheck className="feature-icon" aria-hidden="true" /> Pago en línea con Wompi</h3>
+              <p>Completa el pago desde la plataforma integrada.</p>
             </div>
             <div className="feature">
-              <h3><Headset className="feature-icon" aria-hidden="true" /> Soporte al cliente</h3>
-              <p>Atención 24/7</p>
+              <h3><Headset className="feature-icon" aria-hidden="true" /> Canales de atención</h3>
+              <p>WhatsApp, correo electrónico y formulario PQR.</p>
             </div>
           </div>
         </div>

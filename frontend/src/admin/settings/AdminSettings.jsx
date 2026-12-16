@@ -3,7 +3,7 @@ import { FileText, Image, Moon, Palette, Pencil, RotateCcw, ShieldCheck, Sun, Up
 import { adminSettingsService } from '../../services/api';
 import WysiwygEditor from '../contents/WysiwygEditor';
 import { privacyPolicyText, termsOfServiceText } from '../../legal/legalDocumentContent';
-import { legalTextToHtml, sanitizeLegalHtml } from '../../utils/legalContentUtils';
+import { legalTextToHtml, normalizeSavedLegalContent, sanitizeLegalHtml } from '../../utils/legalContentUtils';
 import './adminSettings.css';
 import '../contents/contentForm.css';
 
@@ -77,8 +77,8 @@ function AdminSettings({ preferences, onSavePreferences }) {
       .then(response => {
         if (!active || !response.data) return;
         setLegalContent(previous => ({
-          terms: response.data.terms ? sanitizeLegalHtml(response.data.terms) : previous.terms,
-          privacy: response.data.privacy ? sanitizeLegalHtml(response.data.privacy) : previous.privacy
+          terms: response.data.terms ? normalizeSavedLegalContent(response.data.terms) : previous.terms,
+          privacy: response.data.privacy ? normalizeSavedLegalContent(response.data.privacy) : previous.privacy
         }));
         setLegalUpdatedAt(response.data.updatedAt || null);
       })
@@ -161,12 +161,12 @@ function AdminSettings({ preferences, onSavePreferences }) {
 
   const openLegalEditor = document => {
     setEditingDocument(document);
-    setLegalDraft(sanitizeLegalHtml(legalContent[document]));
+    setLegalDraft(normalizeSavedLegalContent(legalContent[document]));
   };
 
   const saveLegalDocument = async () => {
     if (!editingDocument) return;
-    const safeContent = sanitizeLegalHtml(legalDraft);
+    const safeContent = normalizeSavedLegalContent(legalDraft);
     if (!safeContent.replace(/<[^>]*>/g, '').trim()) {
       setMessage({ type: 'error', text: 'El documento no puede quedar vacío.' });
       return;
@@ -180,7 +180,10 @@ function AdminSettings({ preferences, onSavePreferences }) {
     setMessage(null);
     try {
       const response = await adminSettingsService.updateLegalContent(editingDocument, safeContent);
-      setLegalContent(previous => ({ ...previous, [editingDocument]: response.data[editingDocument] || safeContent }));
+      setLegalContent(previous => ({
+        ...previous,
+        [editingDocument]: normalizeSavedLegalContent(response.data[editingDocument] || safeContent)
+      }));
       setLegalUpdatedAt(response.data.updatedAt || new Date().toISOString());
       setEditingDocument(null);
       setMessage({ type: 'success', text: `${LEGAL_DOCUMENT_LABELS[editingDocument]} guardados correctamente.` });

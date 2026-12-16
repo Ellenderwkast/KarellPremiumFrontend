@@ -1,8 +1,8 @@
 export const termsOfServiceText = `
 # 1. Identificación del proveedor
-El sitio web www.karellpremium.com.co es operado por Karell Premium, identificado(a) con NIT/CC 1087204978, con domicilio en Cali, Valle del Cauca, Colombia y dirección física para notificaciones en contactokarellpremium@gmail.com.
+El sitio web www.karellpremium.com.co es operado por Karell Premium, identificado con NIT 1087204978-1, con domicilio en Cali, Valle del Cauca, Colombia y correo electrónico para notificaciones en contactokarellpremium@gmail.com.
 
-Canales de atención y reclamaciones: WhatsApp +57 315 816 4656; correo electrónico contactokarellpremium@gmail.com; dirección Carrera 7s bis #61-30; horario de atención 24/7. El canal de WhatsApp publicado actualmente no sustituye la obligación de habilitar un mecanismo accesible, trazable y con constancia de recepción para peticiones, quejas y reclamos (PQR).
+Canales de atención y reclamaciones: formulario PQR en https://www.karellpremium.com.co/pqr, correo electrónico contactokarellpremium@gmail.com y WhatsApp +57 315 816 4656. El formulario genera un número de radicado y envía una constancia al correo informado.
 
 En estas condiciones, “Karell Premium”, “nosotros” o “el proveedor” se refiere a la persona natural o jurídica identificada arriba. El consumidor es la persona que compra como destinatario final.
 
@@ -52,7 +52,7 @@ La garantía legal no tiene costo adicional. Según el caso y la ley, puede comp
 La garantía suplementaria que se ofrezca, si existe, se informará separadamente, por escrito, con duración, cobertura y responsable. La garantía del fabricante no reemplaza la responsabilidad legal del vendedor ante el consumidor.
 
 # 9. Peticiones, quejas y reclamos (PQR)
-El consumidor puede radicar consultas y reclamaciones sobre pedidos, pagos, entrega, retracto, reversión o garantía por contactokarellpremium@gmail.com y www.karellpremium.com.co. También puede utilizar WhatsApp +57 315 816 4656 como canal de atención, una vez se implemente un mecanismo que genere constancia de radicación y permita seguimiento. Se entregará un número o identificador de caso con fecha y hora de recepción y un medio para consultar su estado. La respuesta a la reclamación directa se dará dentro del término legal aplicable; para las reclamaciones directas del Estatuto del Consumidor, el término general es de quince (15) días hábiles desde su recepción, salvo regla especial.
+El consumidor puede radicar consultas y reclamaciones sobre pedidos, pagos, entrega, retracto, reversión o garantía en https://www.karellpremium.com.co/pqr. El formulario envía una constancia con el número de radicado y la fecha de recepción al correo indicado. Para hacer seguimiento, responde al correo de constancia e incluye el radicado. También puede solicitar atención por contactokarellpremium@gmail.com o WhatsApp +57 315 816 4656. La respuesta a la reclamación directa se dará dentro del término legal aplicable; para las reclamaciones directas del Estatuto del Consumidor, el término general es de quince (15) días hábiles desde su recepción, salvo regla especial.
 
 El consumidor conserva su derecho a acudir ante la Superintendencia de Industria y Comercio (SIC) u otras autoridades competentes conforme a la ley. La recepción y trámite interno de una PQR no implica renuncia a ese derecho.
 
@@ -66,14 +66,14 @@ El consumidor se compromete a proporcionar datos correctos para la gestión del 
 Podremos actualizar estas condiciones para reflejar cambios legales o de operación. La versión vigente y su fecha de actualización estarán publicadas en el sitio. Los cambios no alterarán retroactivamente compras ya confirmadas ni reducirán derechos adquiridos del consumidor. La relación se rige por las leyes de la República de Colombia, incluyendo la Ley 1480 de 2011, modificada, entre otras, por la Ley 2439 de 2024; la Ley 1581 de 2012 para datos personales; y las normas que las reglamenten o sustituyan. Las controversias podrán presentarse ante las autoridades competentes conforme a la ley.
 
 # 13. Contacto
-Proveedor: Karell Premium · NIT/CC: 1087204978 · Domicilio: Cali, Valle del Cauca · Dirección física: Carrera 7s bis #61-30 · Correo PQR: contactokarellpremium@gmail.com · WhatsApp: +57 315 816 4656 · Horario: 24/7. Última actualización propuesta: {{CURRENT_DATE}}.
+Proveedor: Karell Premium · NIT: 1087204978-1 · Domicilio: Cali, Valle del Cauca · Dirección física: Carrera 7s bis #61-30 · Correo PQR: contactokarellpremium@gmail.com · WhatsApp: +57 315 816 4656 · Radicación PQR: www.karellpremium.com.co/pqr. Última actualización propuesta: {{CURRENT_DATE}}.
 `;
 
 export const privacyPolicyText = `
 # 1. Responsable del tratamiento e identificación
-El responsable del tratamiento de datos personales recolectados a través de www.karellpremium.com.co y los canales de atención de Karell Premium es Karell Premium, identificado(a) con 1087204978, con domicilio en Cali, Valle del Cauca, Colombia y dirección para notificaciones en Carrera 7s bis #61-30.
+El responsable del tratamiento de datos personales recolectados a través de www.karellpremium.com.co y los canales de atención de Karell Premium es Karell Premium, identificado con NIT 1087204978-1, con domicilio en Cali, Valle del Cauca, Colombia y dirección para notificaciones en Carrera 7s bis #61-30.
 
-Canal para consultas y reclamos de datos personales: contactokarellpremium@gmail.com y www.karellpremium.com.co. También se encuentra disponible WhatsApp +57 315 816 4656. Horario: 24/7. En adelante, “Karell Premium”, “nosotros” o “Responsable” se refiere a la persona identificada en este apartado.
+Canal para consultas y reclamos de datos personales: formulario PQR en https://www.karellpremium.com.co/pqr y correo contactokarellpremium@gmail.com. También se encuentra disponible WhatsApp +57 315 816 4656. En adelante, “Karell Premium”, “nosotros” o “Responsable” se refiere a la persona identificada en este apartado.
 
 # 2. Alcance y definiciones
 Esta política informa cómo recolectamos, almacenamos, usamos, circulamos y suprimimos datos personales en la tienda, el proceso de compra, las cuentas de usuario, las consultas, la posventa y los canales de comunicación. Se aplica conforme a la Ley 1581 de 2012, el Decreto 1377 de 2013 compilado en el Decreto 1074 de 2015 y las normas que los adicionen, modifiquen o sustituyan.
@@ -147,7 +147,7 @@ El titular podrá:
 Los derechos pueden ejercerse por el titular, sus causahabientes, su representante debidamente acreditado o quien tenga legitimación legal. Para proteger la información, podremos solicitar datos razonables para verificar identidad y legitimación, sin recolectar información excesiva.
 
 # 11. Procedimiento y plazos para consultas y reclamos
-Canal: [www.karellpremium.com.co](https://www.karellpremium.com.co). Para reclamos, adjunta hechos y documentos pertinentes. Si la solicitud está incompleta, informaremos qué falta; los términos se rigen por la Ley 1581 de 2012.
+Canal: formulario PQR en [www.karellpremium.com.co/pqr](https://www.karellpremium.com.co/pqr) o correo contactokarellpremium@gmail.com. Para reclamos, adjunta hechos y documentos pertinentes. El formulario genera constancia de recepción y número de radicado. Si la solicitud está incompleta, informaremos qué falta; los términos se rigen por la Ley 1581 de 2012.
 
 Consultas: se responderán dentro de un máximo de diez (10) días hábiles desde su recibo. Si no es posible, se informará el motivo y la fecha de respuesta, que no podrá superar cinco (5) días hábiles adicionales al vencimiento inicial.
 
@@ -168,5 +168,5 @@ El sitio puede enlazar redes sociales, medios de pago u otras plataformas extern
 Publicaremos la versión vigente y su fecha de actualización en www.karellpremium.com.co/privacy. Si un cambio sustancial afecta la identidad del Responsable o las finalidades, informaremos a los titulares de forma eficiente antes de implementarlo y solicitaremos nueva autorización cuando legalmente corresponda. Esta política no convierte en consentida una finalidad nueva ni afecta la validez de los derechos del titular.
 
 # 16. Contacto y autoridad de protección de datos
-Responsable: Karell Premium · NIT/CC 1087204978 · Domicilio Cali, Valle del Cauca · Dirección Carrera 7s bis #61-30 · Canal de privacidad/PQR contactokarellpremium@gmail.com · WhatsApp +57 315 816 4656 · Horario 24/7. La autoridad colombiana de protección de datos personales es la Superintendencia de Industria y Comercio (SIC). Fecha de entrada en vigor propuesta: {{CURRENT_DATE}}.
+Responsable: Karell Premium · NIT 1087204978-1 · Domicilio Cali, Valle del Cauca · Dirección Carrera 7s bis #61-30 · Canal de privacidad/PQR www.karellpremium.com.co/pqr y contactokarellpremium@gmail.com · WhatsApp +57 315 816 4656. La autoridad colombiana de protección de datos personales es la Superintendencia de Industria y Comercio (SIC). Fecha de entrada en vigor propuesta: {{CURRENT_DATE}}.
 `;

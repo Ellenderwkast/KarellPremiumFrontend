@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import SEO from './SEO';
 import { adminSettingsService } from '../services/api';
-import { sanitizeLegalHtml } from '../utils/legalContentUtils';
+import { normalizeSavedLegalContent } from '../utils/legalContentUtils';
 import '../styles/legalRichContent.css';
 
 const formatCurrentDate = () => new Date().toLocaleDateString('es-CO', {
@@ -110,7 +110,7 @@ function LegalDocument({ title, description, className, sectionClassName, docume
   }, [documentKey]);
 
   const savedHtml = savedContent && /<[a-z][\s\S]*>/i.test(savedContent)
-    ? sanitizeLegalHtml(
+    ? normalizeSavedLegalContent(
       savedContent
         .replace(/\{\{CURRENT_DATE\}\}/g, currentDate)
         .replace(/(Última actualización propuesta:\s*)[^<.]*(\.?)/gi, `$1${currentDate}$2`)

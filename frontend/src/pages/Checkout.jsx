@@ -44,6 +44,7 @@ import { useCartStore } from '../store/cartStore';
 import { orderService, paymentService, productService, shippingService, API_URL } from '../services/api';
 import '../styles/checkout.css';
 import { IconCart, IconBox, IconCard } from '../components/CheckoutIcons';
+import { UserRound } from 'lucide-react';
 import { departments, citiesByDepartment } from '../data/colombiaCities';
 import SEO from '../components/SEO';
 
@@ -868,7 +869,7 @@ function Checkout() {
         <div className="checkout-content">
           <div className="checkout-form">
             <h2 className="checkout-section-title">
-              <span className="checkout-section-icon"><IconBox style={{marginRight:4,marginBottom:-2}} size={20} color="#2563eb"/></span> Dirección de envío
+              <span className="checkout-section-icon"><IconBox style={{marginRight:4,marginBottom:-2}} size={20} color="#2563eb"/></span> Información de envío
             </h2>
             {/* Mensaje general de error si hay algún error de campo */}
             {Object.keys(fieldErrors).length > 0 && (
@@ -977,7 +978,9 @@ function Checkout() {
               </div>
 
               <>
-                <h3>Datos del cliente</h3>
+                <h2 className="checkout-section-title checkout-section-title--customer">
+                  <span className="checkout-section-icon"><UserRound size={20} color="#2563eb" /></span> Datos del cliente
+                </h2>
                 <div className={auth.isAuthenticated ? 'form-row' : 'form-row form-row-3'}>
                   {!auth.isAuthenticated && (
                     <>
@@ -1126,7 +1129,7 @@ function Checkout() {
                 className="btn btn-primary btn-lg btn-block mt-4"
                 disabled={loading || !!successMsg || (formData.paymentMethod === 'cash_delivery' && codAllowed === false)}
               >
-                {loading ? 'Procesando...' : 'Confirmar pedido'}
+                {loading ? 'Procesando...' : formData.paymentMethod === 'wompi' ? 'Continuar al pago' : 'Confirmar pedido'}
               </button>
             </form>
           </div>

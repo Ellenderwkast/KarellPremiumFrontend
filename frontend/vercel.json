@@ -1,6 +1,6 @@
 {
   "routes": [
-    { "src": "/sitemap.xml", "dest": "https://karellpremiumbackend.onrender.com/sitemap.xml" },
+    { "src": "/sitemap.xml", "dest": "https://karellpremiumbackend-production.up.railway.app/sitemap.xml" },
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]

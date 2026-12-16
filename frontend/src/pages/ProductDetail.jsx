@@ -33,10 +33,17 @@ function ProductDetail() {
   const [currentImage, setCurrentImage] = useState(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [images, setImages] = useState([]);
+  const [cartNotice, setCartNotice] = useState(null);
   const [imageAspectRatio, setImageAspectRatio] = useState(null);
   const [imageAspectRatios, setImageAspectRatios] = useState({});
   const { addItem } = useCartStore();
   const { user, isAuthenticated } = useAuthStore();
+
+  useEffect(() => {
+    if (!cartNotice) return undefined;
+    const timeout = window.setTimeout(() => setCartNotice(null), 3500);
+    return () => window.clearTimeout(timeout);
+  }, [cartNotice]);
 
   const [interestName, setInterestName] = useState('');
   const [interestWhatsapp, setInterestWhatsapp] = useState('');
@@ -217,7 +224,14 @@ function ProductDetail() {
     }
     if (selectedSize) options.size = selectedSize;
     addItem(product, options);
-    alert(`Producto agregado al carrito${selectedColor ? ` (Color: ${selectedColor.name})` : ''}${selectedSize ? ` (Talla: ${selectedSize})` : ''}`);
+    const optionsLabel = [
+      selectedColor?.name ? `Color: ${selectedColor.name}` : '',
+      selectedSize ? `Talla: ${selectedSize}` : ''
+    ].filter(Boolean);
+    setCartNotice({
+      id: Date.now(),
+      message: `${product.title || product.name} se agregó al carrito${optionsLabel.length ? ` · ${optionsLabel.join(' · ')}` : ''}.`
+    });
     setQuantity(1);
   };
 
@@ -321,8 +335,17 @@ function ProductDetail() {
   };
 
   if (loading) return <div className="loading">Cargando producto...</div>;
-  if (error) return <div className="error">{error}</div>;
-  if (!product) return <div className="error">Producto no encontrado</div>;
+  if (error || !product) {
+    return (
+      <div className="container">
+        <SEO title="Producto no encontrado" description="No encontramos este producto en Karell Premium." robots="noindex, nofollow" />
+        <div className="error" role="status">{error || 'Producto no encontrado'}</div>
+        <button type="button" className="btn btn-primary" onClick={() => navigate('/products')}>
+          Volver al catálogo
+        </button>
+      </div>
+    );
+  }
 
   const availableStock = hasColorVariants
     ? Number(selectedColor?.stock ?? 0)
@@ -361,44 +384,30 @@ function ProductDetail() {
     return d.toISOString().split('T')[0];
   })();
 
-  // Política de devoluciones con valores válidos para schema
-  const merchantReturnPolicy = {
-    '@type': 'MerchantReturnPolicy',
-    'applicableCountry': 'CO',
-    'returnPolicyCategory': 'RefundPolicy',
-    'returnMethod': 'ReturnByMail',
-    'returnFees': 'FreeReturn',
-    'returnWindow': 'P30D'
-  };
-
-  // Detalles de envío
-  const shippingDetails = {
-    '@type': 'OfferShippingDetails',
-    'shippingRate': {
-      '@type': 'MonetaryAmount',
-      'value': '0',
-      'currency': 'COP'
-    },
-    'shippingDestination': {
-      '@type': 'DefinedRegion',
-      'addressCountry': 'CO'
-    },
-    'deliveryTime': {
-      '@type': 'ShippingDeliveryTime',
-      'handlingTime': {
-        '@type': 'QuantitativeValue',
-        'minValue': 1,
-        'maxValue': 2,
-        'unitCode': 'd'
-      },
-      'transitTime': {
-        '@type': 'QuantitativeValue',
-        'minValue': 2,
-        'maxValue': 5,
-        'unitCode': 'd'
-      }
-    }
-  };
+  const baseDescription = String(product.description || '');
+  const baseDescriptionText = baseDescription
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleLowerCase('es');
+  const hasUnmatchedVariantDescription = Boolean(
+    selectedColor?.name &&
+    colorVariants.some(variant =>
+      variant.name &&
+      variant.name !== selectedColor.name &&
+      baseDescriptionText.includes(String(variant.name).toLocaleLowerCase('es'))
+    ) &&
+    !baseDescriptionText.includes(selectedColor.name.toLocaleLowerCase('es'))
+  );
+  const activeDescription = selectedColor?.description?.trim() ||
+    (hasUnmatchedVariantDescription ? '' : baseDescription);
+  const plainDescription = String(activeDescription)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[#*_`~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const productPriceText = Number(product.price).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+  const metaDescription = `${plainDescription || product.title || product.name} Precio: $${productPriceText} COP. Envío según destino.`.slice(0, 155).trim();
 
   // Reseñas y ratings
   const aggregateRating = (reviewsSummary && reviewsSummary.count > 0) ? {
@@ -432,7 +441,7 @@ function ProductDetail() {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.title || product.name,
-    description: product.description,
+    ...(plainDescription ? { description: plainDescription } : {}),
     ...(schemaImages.length > 0 ? { image: schemaImages } : {}),
     ...(product.sku ? { sku: product.sku } : {}),
     ...(selectedColor?.name ? { color: selectedColor.name } : {}),
@@ -449,9 +458,7 @@ function ProductDetail() {
             price: priceNumber.toFixed(2),
             availability: availableStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
             itemCondition: 'https://schema.org/NewCondition',
-            priceValidUntil,
-            hasMerchantReturnPolicy: merchantReturnPolicy,
-            shippingDetails: shippingDetails
+            priceValidUntil
           }
         }
       : {}),
@@ -472,7 +479,7 @@ function ProductDetail() {
         'name': '¿Hacen envíos en Colombia?',
         'acceptedAnswer': {
           '@type': 'Answer',
-          'text': 'Sí, hacemos envíos a toda Colombia con tiempos habituales de 2 a 5 días hábiles según la ciudad.'
+          'text': 'Hacemos envíos a las zonas habilitadas. El costo y el tiempo estimado se calculan según el destino y se muestran antes de confirmar la compra.'
         }
       },
       {
@@ -523,7 +530,7 @@ function ProductDetail() {
     <div className="product-detail">
       <SEO
         title={product.title || product.name}
-        description={`${product.description || product.title} - Precio: $${product.price.toLocaleString('es-CO')} COP. Disponible en Karell Premium con envío a toda Colombia.`}
+        description={metaDescription}
         image={mainOgImage}
       />
       <StructuredData type="product" data={productData} />
@@ -594,25 +601,6 @@ function ProductDetail() {
             <h1>{product.title || product.name}</h1>
             <p className="product-category">{getProductCategoryLabel(product)}</p>
 
-            {isFashion && availableSizes.length > 0 && (
-              <div className="product-sizes-detail" aria-label="Selecciona una talla">
-                <h3>Tallas disponibles</h3>
-                <div className="product-sizes-detail-options">
-                  {availableSizes.map(size => (
-                    <button
-                      type="button"
-                      key={size}
-                      className={`product-size-detail-option${selectedSize === size ? ' is-selected' : ''}`}
-                      aria-pressed={selectedSize === size}
-                      onClick={() => setSelectedSize(size)}
-                    >
-                      {size}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {hasColorVariants && (
               <div className="color-selector-detail">
                 <h3>Selecciona un color:</h3>
@@ -639,6 +627,25 @@ function ProductDetail() {
               </div>
             )}
 
+            {isFashion && availableSizes.length > 0 && (
+              <div className="product-sizes-detail" aria-label="Selecciona una talla">
+                <h3>Tallas disponibles</h3>
+                <div className="product-sizes-detail-options">
+                  {availableSizes.map(size => (
+                    <button
+                      type="button"
+                      key={size}
+                      className={`product-size-detail-option${selectedSize === size ? ' is-selected' : ''}`}
+                      aria-pressed={selectedSize === size}
+                      onClick={() => setSelectedSize(size)}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="product-price-detail">
               {!isOutOfStock ? (
                 <>
@@ -655,10 +662,6 @@ function ProductDetail() {
                   </div>
                 </div>
               )}
-            </div>
-
-            <div className="product-description-detail">
-              {renderDescription(product.description)}
             </div>
 
             <div className={`product-stock ${Number(availableStock) <= 0 ? 'out-of-stock' : ''}`}>
@@ -727,6 +730,30 @@ function ProductDetail() {
                   {interestError && <div className="product-interest-error">{interestError}</div>}
                 </form>
               </div>
+            )}
+
+            {cartNotice && (
+              <div key={cartNotice.id} className="product-cart-notice" role="status" aria-live="polite">
+                {cartNotice.message}
+              </div>
+            )}
+
+            {activeDescription && (
+              <div className="product-description-detail">
+                {renderDescription(activeDescription)}
+              </div>
+            )}
+            {!activeDescription && hasUnmatchedVariantDescription && (
+              <p className="product-variant-description-note">
+                La descripción específica de este color aún no está disponible.{' '}
+                <a
+                  href={`https://wa.me/573158164656?text=${encodeURIComponent(`Hola, quisiera consultar detalles de ${product.title || product.name} en color ${selectedColor.name}.`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Consúltanos por WhatsApp.
+                </a>
+              </p>
             )}
 
             {product.features && (

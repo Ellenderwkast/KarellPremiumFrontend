@@ -123,7 +123,7 @@ function BlogPost() {
         name: '¿Hacen envíos en Colombia?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Realizamos envíos a toda Colombia. Los tiempos habituales van de 2 a 5 días hábiles según la ciudad.'
+          text: 'El costo y el tiempo estimado de envío dependen del destino y se muestran en el checkout antes de confirmar la compra.'
         }
       },
       {

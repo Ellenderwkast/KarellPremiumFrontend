@@ -135,9 +135,12 @@ function Cart() {
               <span>${total.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
             </div>
             <div className="summary-row total">
-              <span>Total:</span>
+              <span>Total antes del envío:</span>
               <span>${total.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
             </div>
+            <p className="cart-shipping-note">
+              El envío se calcula en el checkout según el destino. Verás el total final antes de confirmar la compra.
+            </p>
 
             <Link to="/checkout" className="btn btn-primary btn-block">
               Proceder al pago

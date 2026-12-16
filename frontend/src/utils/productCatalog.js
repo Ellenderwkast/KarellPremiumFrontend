@@ -61,6 +61,8 @@ export const getProductCategoryLabel = product => {
 export const isFashionProduct = product => inferProductCategory(product) === 'fashion';
 
 export const getProductSizes = (product, colorVariant = null) => {
-  const sizes = colorVariant?.sizes ?? product?.attributes?.sizes;
-  return normalizeSizes(sizes);
+  const variantSizes = normalizeSizes(colorVariant?.sizes);
+  return variantSizes.length > 0
+    ? variantSizes
+    : normalizeSizes(product?.attributes?.sizes);
 };

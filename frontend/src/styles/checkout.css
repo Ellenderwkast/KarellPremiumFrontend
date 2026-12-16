@@ -90,19 +90,35 @@
   margin: 0 0 0 0.5rem;
 }
 .checkout-section-title {
-  font-size: 1.35rem;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #bfdbfe;
+  border-left: 4px solid #2563eb;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #eff6ff 0%, #f8fbff 100%);
+  font-size: 1.15rem;
   font-weight: 700;
   color: var(--gray-900);
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  margin-bottom: 1.2rem;
-  margin-top: 1.5rem;
-  letter-spacing: -0.5px;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  margin-top: 1.35rem;
+  letter-spacing: -0.2px;
 }
 .checkout-section-icon {
-  font-size: 1.3em;
-  opacity: 0.85;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #dbeafe;
+}
+.checkout-section-title--customer {
+  margin-top: 1.5rem;
 }
 .checkout-page {
   padding: clamp(1.5rem, 2vw, 2.5rem) 0;

@@ -17,7 +17,7 @@ function Footer() {
         <div className="footer-content">
           <div className="footer-section">
             <h4>Sobre nosotros</h4>
-            <p>Tu tienda online confiable con los mejores productos y servicio al cliente.</p>
+            <p>Tecnología, accesorios y moda para acompañar tu día a día.</p>
           </div>
 
           <div className="footer-section">
@@ -43,6 +43,9 @@ function Footer() {
               </li>
               <li>
                 <Link to="/privacy">Política de privacidad</Link>
+              </li>
+              <li>
+                <Link to="/pqr">Peticiones, quejas y reclamos (PQR)</Link>
               </li>
               <li>
                 <a
