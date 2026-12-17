@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
 import { productService, promotionService } from '../services/api';
 import ProductCard from './ProductCard';
 import PromotionCard from './PromotionCard';
@@ -192,10 +193,11 @@ function ProductList({ homeMode = false }) {
           </button>
           <button
             type="button"
-            className={`home-promotion-filter${showPromotions ? ' is-selected' : ''}`}
+            className={`home-promotion-filter home-promotion-filter--promotion${showPromotions ? ' is-selected' : ''}`}
             aria-pressed={showPromotions}
             onClick={() => setShowPromotions(true)}
           >
+            <Sparkles size={16} aria-hidden="true" />
             Promoción
           </button>
         </nav>

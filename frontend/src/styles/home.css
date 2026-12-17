@@ -245,7 +245,7 @@
   background: transparent;
   color: white;
   /* Compactar un poco el hero para acercar los destacados */
-  padding: 0.5rem 0 0.5rem 0;
+  padding: 0;
   text-align: center;
   border: none;
   margin: 0 auto 0.5rem auto;
@@ -813,7 +813,7 @@
 .store-categories {
   position: relative;
   z-index: 1;
-  padding: clamp(2rem, 5vw, 3.75rem) 0;
+  padding: clamp(0.35rem, 1.2vw, 0.9rem) 0 clamp(2rem, 5vw, 3.75rem);
   background: transparent;
 }
 
@@ -923,7 +923,7 @@
 
 @media (max-width: 520px) {
   .store-categories {
-    padding: 0.7rem 0 1.5rem;
+    padding: 0.25rem 0 1.5rem;
   }
 
   .store-categories-grid {

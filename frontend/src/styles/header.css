@@ -1829,11 +1829,15 @@
 
 .header .logo-mark {
   display: flex;
-  width: 118px;
+  width: 48px;
   height: 48px;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.82);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
 }
 
 .header .logo-image {
@@ -1842,7 +1846,7 @@
   height: 100%;
   max-width: 100%;
   max-height: 100%;
-  border-radius: 0;
+  border-radius: 50%;
   box-shadow: none;
   object-fit: contain;
   object-position: center;
@@ -1850,7 +1854,7 @@
 
 @media (max-width: 900px) {
   .header .logo-mark {
-    width: 86px;
+    width: 40px;
     height: 40px;
   }
 }
