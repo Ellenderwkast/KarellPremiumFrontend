@@ -24,6 +24,22 @@ function Home() {
   };
 
   useEffect(() => {
+    const track = categoriesTrackRef.current;
+    if (!track || window.matchMedia('(min-width: 521px)').matches) return undefined;
+    const interval = window.setInterval(() => {
+      const card = track.querySelector('.store-category-card');
+      const gap = Number.parseFloat(window.getComputedStyle(track).columnGap || '0') || 0;
+      const step = card ? card.getBoundingClientRect().width + gap : track.clientWidth * 0.55;
+      const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+      track.scrollTo({
+        left: atEnd ? 0 : track.scrollLeft + step,
+        behavior: 'smooth'
+      });
+    }, 3500);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
     let active = true;
     experienceCardService.getPublic()
       .then(response => {

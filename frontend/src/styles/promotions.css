@@ -20,8 +20,12 @@
 
 .home-promotion-filter.is-selected {
   border-color: #fff;
-  background: #fff;
-  color: #1d4ed8;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow:
+    0 8px 20px rgba(37, 99, 235, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
 }
 
 .home-promotion-filter--promotion {
@@ -73,6 +77,10 @@
   border-color: #fff7d6;
   background: linear-gradient(135deg, #92400e 0%, #d97706 48%, #fbbf24 100%);
   color: #fff;
+  transform: translateY(-2px);
+  box-shadow:
+    0 9px 22px rgba(245, 158, 11, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58);
 }
 
 .promotion-list {

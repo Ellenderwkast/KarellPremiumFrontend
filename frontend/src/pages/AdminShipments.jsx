@@ -86,6 +86,19 @@ function Guias() {
         setError(emailError);
         alert('Guía creada, pero el correo no pudo enviarse: ' + emailError);
       } else {
+        const createdGuide = res?.data?.guideNumber;
+        if (createdGuide) {
+          setGuides(current => current.map(guide =>
+            Number(guide.orderId) === idNum
+              ? {
+                  ...guide,
+                  guideNumber: createdGuide,
+                  status: res?.data?.status || 'guide_created',
+                  trackingUrl: res?.data?.trackingUrl || guide.trackingUrl
+                }
+              : guide
+          ));
+        }
         alert('Guía creada correctamente para la orden ' + idNum);
       }
       await fetchGuides();
