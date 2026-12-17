@@ -81,6 +81,10 @@ function Guias() {
       if (res?.data && res.data.error) {
         setError(res.data.error);
         alert('Error creando guía: ' + res.data.error);
+      } else if (res?.data && res.data.emailSent === false) {
+        const emailError = res.data.emailError || 'No se pudo enviar el correo con la guía.';
+        setError(emailError);
+        alert('Guía creada, pero el correo no pudo enviarse: ' + emailError);
       } else {
         alert('Guía creada correctamente para la orden ' + idNum);
       }
