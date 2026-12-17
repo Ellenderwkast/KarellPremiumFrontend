@@ -76,25 +76,27 @@ function Cart() {
                   {item.size && <p className="item-size">Talla: <strong>{item.size}</strong></p>}
                   <p className="item-price">${Number(item.price).toLocaleString('es-CO', { maximumFractionDigits: 0 })}</p>
                 </div>
-                <div className="item-quantity">
-                  <button
-                    onClick={() => updateQuantity(item.key, Math.max(item.promotionPackageQuantity || 1, item.quantity - (item.promotionPackageQuantity || 1)))}
-                    disabled={item.quantity <= (item.promotionPackageQuantity || 1)}
-                  >
-                    -
+                <div className="cart-item-actions">
+                  <div className="item-quantity">
+                    <button
+                      onClick={() => updateQuantity(item.key, Math.max(item.promotionPackageQuantity || 1, item.quantity - (item.promotionPackageQuantity || 1)))}
+                      disabled={item.quantity <= (item.promotionPackageQuantity || 1)}
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      value={item.promotionId ? Math.floor(item.quantity / item.promotionPackageQuantity) : item.quantity}
+                      onChange={e => updateQuantity(item.key, (parseInt(e.target.value) || 1) * (item.promotionPackageQuantity || 1))}
+                      min="1"
+                    />
+                    <button onClick={() => updateQuantity(item.key, item.quantity + (item.promotionPackageQuantity || 1))}>+</button>
+                  </div>
+                  <button onClick={() => removeItem(item.key)} className="btn btn-danger btn-sm">
+                    Eliminar
                   </button>
-                  <input
-                    type="number"
-                    value={item.promotionId ? Math.floor(item.quantity / item.promotionPackageQuantity) : item.quantity}
-                    onChange={e => updateQuantity(item.key, (parseInt(e.target.value) || 1) * (item.promotionPackageQuantity || 1))}
-                    min="1"
-                  />
-                  <button onClick={() => updateQuantity(item.key, item.quantity + (item.promotionPackageQuantity || 1))}>+</button>
                 </div>
                 <div className="item-total">${(item.price * item.quantity).toLocaleString('es-CO', { maximumFractionDigits: 0 })}</div>
-                <button onClick={() => removeItem(item.key)} className="btn btn-danger btn-sm">
-                  Eliminar
-                </button>
               </div>
             ))}
           </div>

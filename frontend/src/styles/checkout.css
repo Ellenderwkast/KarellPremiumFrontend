@@ -265,6 +265,22 @@
   gap: 1rem;
 }
 
+.payment-method-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.85rem;
+}
+
+.payment-method-row .form-group {
+  margin-bottom: 0;
+}
+
+.payment-submit-btn {
+  min-height: 48px;
+  white-space: nowrap;
+}
+
 /* Para 3 columnas (nombre, email, teléfono) */
 .form-row-3 {
   display: grid;
@@ -408,7 +424,11 @@
   }
 
   .form-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form-row-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .checkout-summary {
@@ -501,6 +521,16 @@
 
   .payment-icons {
     flex-wrap: wrap;
+  }
+
+  .payment-method-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .payment-submit-btn {
+    min-height: 46px;
+    padding-inline: 0.9rem;
   }
   gap: 8px;
 }

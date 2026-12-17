@@ -1018,34 +1018,29 @@ function Checkout() {
                 <h2 className="checkout-section-title checkout-section-title--customer">
                   <span className="checkout-section-icon"><UserRound size={20} color="#2563eb" /></span> Datos del cliente
                 </h2>
-                <div className={auth.isAuthenticated ? 'form-row' : 'form-row form-row-3'}>
-                  {!auth.isAuthenticated && (
-                    <>
-                      <InputField
-                        label="Nombre"
-                        id="name"
-                        name="name"
-                        value={formData.name}
-                        onChange={handleChange}
-                        error={fieldErrors.name}
-                        required
-                        disabled={loading}
-                        type="text"
-                      />
-                      <InputField
-                        label="Email"
-                        id="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        error={fieldErrors.email}
-                        required
-                        disabled={loading}
-                        type="email"
-                      />
-                    </>
-                  )}
-                  {/* Mostrar siempre el input Teléfono; si el usuario está logueado se prefillará con auth.user?.phone */}
+                <div className="form-row form-row-3">
+                  <InputField
+                    label="Nombre"
+                    id="name"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    error={fieldErrors.name}
+                    required
+                    disabled={loading}
+                    type="text"
+                  />
+                  <InputField
+                    label="Email"
+                    id="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    error={fieldErrors.email}
+                    required
+                    disabled={loading}
+                    type="email"
+                  />
                   <InputField
                     label="Teléfono"
                     id="phone"
@@ -1130,7 +1125,7 @@ function Checkout() {
                 <span className="checkout-section-icon"><IconCard style={{marginRight:4,marginBottom:-2}} size={20} color="#2563eb"/></span> Información de pago
               </h2>
 
-              <div className="form-row">
+              <div className="payment-method-row">
                 <div className="form-group">
                   <label htmlFor="paymentMethod">Método de pago</label>
                   <select id="paymentMethod" name="paymentMethod" value={formData.paymentMethod} onChange={handleChange} disabled={loading} className={fieldErrors.paymentMethod ? 'invalid' : ''}>
@@ -1139,6 +1134,13 @@ function Checkout() {
                   </select>
                   {fieldErrors.paymentMethod && <div className="field-error">{fieldErrors.paymentMethod}</div>}
                 </div>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-lg payment-submit-btn"
+                  disabled={loading || !!successMsg || (formData.paymentMethod === 'cash_delivery' && codAllowed === false)}
+                >
+                  {loading ? 'Procesando...' : formData.paymentMethod === 'wompi' ? 'Continuar al pago' : 'Confirmar pedido'}
+                </button>
               </div>
 
               {formData.paymentMethod === 'wompi' && (
@@ -1161,13 +1163,6 @@ function Checkout() {
                 </div>
               )}
 
-              <button 
-                type="submit" 
-                className="btn btn-primary btn-lg btn-block mt-4"
-                disabled={loading || !!successMsg || (formData.paymentMethod === 'cash_delivery' && codAllowed === false)}
-              >
-                {loading ? 'Procesando...' : formData.paymentMethod === 'wompi' ? 'Continuar al pago' : 'Confirmar pedido'}
-              </button>
             </form>
           </div>
 
