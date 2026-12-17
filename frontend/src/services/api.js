@@ -321,6 +321,14 @@ export const productService = {
   uploadImage: (formData, config = {}) => api.post('/products/upload-image', formData, config)
 };
 
+export const promotionService = {
+  getActive: () => api.get('/promotions'),
+  getAllAdmin: () => api.get('/promotions/admin'),
+  create: promotion => api.post('/promotions', promotion),
+  update: (id, promotion) => api.put(`/promotions/${id}`, promotion),
+  delete: id => api.delete(`/promotions/${id}`)
+};
+
 export const productLabelService = {
   getCatalog: () => api.get('/product-labels/catalog'),
   updateCodeFields: (id, fields) => api.patch(`/product-labels/codes/${id}`, { fields }),

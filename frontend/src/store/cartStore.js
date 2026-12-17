@@ -10,6 +10,11 @@ export const useCartStore = create(
       addItem: (product, options = {}) =>
         set(state => {
           const quantity = options.quantity && options.quantity > 0 ? options.quantity : 1;
+          const promotionId = options.promotionId ? String(options.promotionId) : null;
+          const promotionPackageQuantity = promotionId
+            ? Math.max(2, Number(options.promotionPackageQuantity) || 2)
+            : 1;
+          if (promotionId && quantity % promotionPackageQuantity !== 0) return state;
           // If no color provided but product has colorVariants, default to the first variant
           const rawColorVariants = Array.isArray(product.attributes?.colorVariants)
             ? product.attributes.colorVariants
@@ -54,10 +59,11 @@ export const useCartStore = create(
           }
 
           const size = options.size ? String(options.size).trim() : null;
-          // Keep the legacy key for non-sized items and separate each clothing size.
-          const key = size
+          const productKey = size
             ? `${product.id}::${color}::size:${size}`
             : `${product.id}::${color}`;
+          // Keep the legacy key for non-sized items and separate each clothing size.
+          const key = promotionId ? `promotion:${promotionId}::${productKey}` : productKey;
           const existingItem = state.items.find(item => item.key === key);
           let available = Number(product.stock ?? 0);
           if (color && Array.isArray(product.attributes?.colorVariants)) {
@@ -73,20 +79,32 @@ export const useCartStore = create(
             .reduce((total, item) => total + (Number(item.quantity) || 0), 0);
           const maxQuantityForKey = Math.max(0, available - otherQuantity);
           if (existingItem) {
-            const newQty = Math.min(existingItem.quantity + quantity, maxQuantityForKey);
+            const requestedQuantity = existingItem.quantity + quantity;
+            const maxAllowed = promotionId
+              ? Math.floor(maxQuantityForKey / promotionPackageQuantity) * promotionPackageQuantity
+              : maxQuantityForKey;
+            const newQty = promotionId
+              ? (requestedQuantity <= maxAllowed ? requestedQuantity : existingItem.quantity)
+              : Math.min(requestedQuantity, maxAllowed);
             return {
               items: state.items
                 .map(item => (item.key === key ? { ...item, quantity: newQty } : item))
                 .filter(item => item.quantity > 0)
             };
           }
-          const cappedQuantity = Math.min(quantity, maxQuantityForKey);
+          const cappedQuantity = promotionId
+            ? (quantity <= Math.floor(maxQuantityForKey / promotionPackageQuantity) * promotionPackageQuantity ? quantity : 0)
+            : Math.min(quantity, maxQuantityForKey);
           if (cappedQuantity <= 0) return state;
           const newItem = {
             key,
             id: product.id,
             title: product.title || product.name || '',
-            price: Number(product.price) || 0,
+            price: options.unitPrice == null ? Number(product.price) || 0 : Number(options.unitPrice),
+            promotionId,
+            promotionTitle: promotionId ? String(options.promotionTitle || 'Promoción') : null,
+            promotionPackageQuantity: promotionId ? promotionPackageQuantity : null,
+            promotionPackagePrice: promotionId ? Number(options.promotionPackagePrice) || 0 : null,
             image: itemImage,
             color,
             colorHex,
@@ -128,9 +146,16 @@ export const useCartStore = create(
             ? Math.max(0, available - otherQuantity)
             : Number.POSITIVE_INFINITY;
           const newQty = Math.min(Math.max(1, Number(quantity) || 1), maxQuantity);
+          const packageQuantity = Number(targetItem.promotionPackageQuantity) || 1;
+          const packageAlignedQty = packageQuantity > 1
+            ? Math.min(
+                Math.max(packageQuantity, Math.round(newQty / packageQuantity) * packageQuantity),
+                Math.floor(maxQuantity / packageQuantity) * packageQuantity
+              )
+            : newQty;
           return {
             items: state.items
-              .map(item => (item.key === key ? { ...item, quantity: newQty } : item))
+              .map(item => (item.key === key ? { ...item, quantity: packageAlignedQty } : item))
               .filter(item => item.quantity > 0)
           };
         }),

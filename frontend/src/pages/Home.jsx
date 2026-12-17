@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AudioLines, BadgePercent, Cable, Headset, ShieldCheck, ShoppingBag, Truck, Watch } from 'lucide-react';
+import { BadgePercent, ChevronLeft, ChevronRight, Cpu, Headphones, Headset, ShieldCheck, Shirt, Truck, Watch } from 'lucide-react';
 import ProductList from '../components/ProductList';
 import SearchBar from '../components/SearchBar';
 import SEO from '../components/SEO';
@@ -14,6 +14,14 @@ import '../styles/products.css';
 function Home() {
   const [experienceCards, setExperienceCards] = useState([]);
   const [backgroundMedia, setBackgroundMedia] = useState(null);
+  const categoriesTrackRef = useRef(null);
+
+  const scrollCategories = direction => {
+    categoriesTrackRef.current?.scrollBy({
+      left: direction * Math.max(220, categoriesTrackRef.current.clientWidth * 0.72),
+      behavior: 'smooth'
+    });
+  };
 
   useEffect(() => {
     let active = true;
@@ -68,8 +76,6 @@ function Home() {
         appendBrand={false}
       />
       <StructuredData type="breadcrumb" data={breadcrumbData} />
-      {/* ...header principal eliminado, solo botón de catálogo... */}
-      {/* Botón de catálogo principal eliminado por solicitud */}
       {backgroundMedia?.type === 'image' ? (
         <img className="image-bg" src={backgroundMedia.url} alt="" aria-hidden="true" />
       ) : (
@@ -87,15 +93,7 @@ function Home() {
       <section className="hero">
         <div className="container">
           <div className="hero-content">
-            <div className="hero-row-flex">
-              <div className="hero-titles">
-                <h1 className="sr-only">Tecnología, accesorios y moda para tu día a día</h1>
-                <p className="hero-description">
-                  <span className="hero-copy">Tecnología, accesorios y moda elegidos para acompañarte cada día.</span>
-                </p>
-              </div>
-              <Link to="/products" className="btn btn-primary btn-lg hero-cta">Explorar productos</Link>
-            </div>
+            <h1 className="sr-only">Tecnología, accesorios y moda para tu día a día</h1>
             <div className="hero-search"><SearchBar /></div>
           </div>
         </div>
@@ -107,13 +105,21 @@ function Home() {
             <span>Explora la tienda</span>
             <h2 id="store-categories-title">Encuentra lo que va contigo</h2>
             <p>Tecnología, accesorios y moda reunidos en un solo lugar.</p>
+            <div className="store-categories-controls" aria-label="Controles de categorías">
+              <button type="button" onClick={() => scrollCategories(-1)} aria-label="Ver categorías anteriores">
+                <ChevronLeft size={18} />
+              </button>
+              <button type="button" onClick={() => scrollCategories(1)} aria-label="Ver más categorías">
+                <ChevronRight size={18} />
+              </button>
+            </div>
           </div>
-          <div className="store-categories-grid">
+          <div className="store-categories-grid" ref={categoriesTrackRef}>
             {[
-              { key: 'audio', title: 'Audio y audífonos', Icon: AudioLines, description: 'Sonido para cada momento' },
+              { key: 'audio', title: 'Audio y audífonos', Icon: Headphones, description: 'Sonido para cada momento' },
               { key: 'smartwatches', title: 'Relojes inteligentes', Icon: Watch, description: 'Tecnología a tu ritmo' },
-              { key: 'tech-accessories', title: 'Accesorios tecnológicos', Icon: Cable, description: 'Complementos prácticos' },
-              { key: 'fashion', title: 'Moda y ropa', Icon: ShoppingBag, description: 'Estilo para tu día a día' }
+              { key: 'tech-accessories', title: 'Accesorios tecnológicos', Icon: Cpu, description: 'Complementos prácticos' },
+              { key: 'fashion', title: 'Moda y ropa', Icon: Shirt, description: 'Estilo para tu día a día' }
             ].map(({ key, title, Icon, description }) => (
               <Link className="store-category-card" to={`/products?category=${key}`} key={key}>
                 <span className="store-category-icon"><Icon size={22} aria-hidden="true" /></span>
@@ -131,7 +137,7 @@ function Home() {
       <section className="featured-products">
         <div className="products-page">
           <div className="container">
-            <ProductList />
+            <ProductList homeMode />
           </div>
         </div>
       </section>

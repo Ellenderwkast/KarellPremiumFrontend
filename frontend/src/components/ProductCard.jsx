@@ -241,8 +241,15 @@ function ProductCard({ product }) {
 
         <div className="product-footer">
           {availableStock > 0 ? (
-            <span className="product-price">
-              {`$${Number(product.price || 0).toLocaleString('es-CO')}`}
+            <span className="product-price-wrap">
+              <span className="product-price">
+                {`$${Number(product.price || 0).toLocaleString('es-CO')}`}
+              </span>
+              {Number(product.compareAtPrice) > Number(product.price) && (
+                <del className="product-compare-price">
+                  ${Number(product.compareAtPrice).toLocaleString('es-CO')}
+                </del>
+              )}
             </span>
           ) : (
             <span className="product-unavailable-note" role="status">

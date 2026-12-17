@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { productService } from '../services/api';
+import { productService, promotionService } from '../services/api';
 import ProductCard from './ProductCard';
+import PromotionCard from './PromotionCard';
 import { getProductCategoryLabel, inferProductCategory, PRODUCT_CATEGORIES } from '../utils/productCatalog';
 import '../styles/productList.css';
+import '../styles/promotions.css';
 
 function ProductSkeleton() {
   return (
@@ -18,10 +20,14 @@ function ProductSkeleton() {
 
 const isDev = import.meta.env.DEV;
 
-function ProductList() {
+function ProductList({ homeMode = false }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [promotions, setPromotions] = useState([]);
+  const [promotionsLoading, setPromotionsLoading] = useState(true);
+  const [promotionsError, setPromotionsError] = useState('');
+  const [showPromotions, setShowPromotions] = useState(false);
   const hasFetchedProducts = useRef(false);
   const [searchParams] = useSearchParams();
   const searchTerm = searchParams.get('search') || '';
@@ -127,7 +133,30 @@ function ProductList() {
     setSelectedCategory(categoryFromUrl);
   }, [categoryFromUrl]);
 
-  if (loading) {
+  useEffect(() => {
+    if (!homeMode) return undefined;
+    let active = true;
+    promotionService.getActive()
+      .then(response => {
+        if (!Array.isArray(response.data)) throw new Error('La respuesta de promociones no es válida.');
+        if (active) {
+          setPromotions(response.data);
+          setPromotionsError('');
+        }
+      })
+      .catch(loadError => {
+        console.error('Error cargando promociones vigentes:', loadError);
+        if (active) setPromotionsError('No se pudieron cargar las promociones. Intenta actualizar la página.');
+      })
+      .finally(() => {
+        if (active) setPromotionsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [homeMode]);
+
+  if (!homeMode && loading) {
     // Muestra 4 skeletons mientras carga
     return (
       <div className="product-list-wrapper">
@@ -137,7 +166,7 @@ function ProductList() {
       </div>
     );
   }
-  if (error) return <div className="error">{error}</div>;
+  if (!homeMode && error) return <div className="error">{error}</div>;
 
   return (
     <div className="product-list-wrapper">
@@ -151,7 +180,26 @@ function ProductList() {
           </p>
         </div>
       )}
-      {availableCategories.length > 1 && (
+      {homeMode ? (
+        <nav className="home-promotion-filters" aria-label="Ver productos o promociones">
+          <button
+            type="button"
+            className={`home-promotion-filter${!showPromotions ? ' is-selected' : ''}`}
+            aria-pressed={!showPromotions}
+            onClick={() => setShowPromotions(false)}
+          >
+            Todo
+          </button>
+          <button
+            type="button"
+            className={`home-promotion-filter${showPromotions ? ' is-selected' : ''}`}
+            aria-pressed={showPromotions}
+            onClick={() => setShowPromotions(true)}
+          >
+            Promoción
+          </button>
+        </nav>
+      ) : availableCategories.length > 1 && (
         <nav className="product-category-filters" aria-label="Filtrar productos por categoría">
           <button
             type="button"
@@ -174,17 +222,39 @@ function ProductList() {
           ))}
         </nav>
       )}
-      <div className="product-list">
-        {visibleProducts.length > 0 ? (
-          visibleProducts.map(product => <ProductCard key={product.id} product={product} />)
-        ) : (
-          <div className="no-products">
-            {searchTerm
-              ? `No hay productos que coincidan con "${searchTerm}" en esta categoría`
-              : 'No hay productos disponibles en esta categoría'}
+      {homeMode && showPromotions ? (
+        promotionsLoading ? (
+          <div className="promotion-empty" role="status">Cargando promociones...</div>
+        ) : promotionsError ? (
+          <div className="promotion-empty" role="status">{promotionsError}</div>
+        ) : promotions.length > 0 ? (
+          <div className="promotion-list">
+            {promotions.map(promotion => <PromotionCard key={promotion.id} promotion={promotion} />)}
           </div>
-        )}
-      </div>
+        ) : (
+          <div className="promotion-empty">No hay promociones vigentes por ahora. Vuelve pronto para descubrir nuevas ofertas.</div>
+        )
+      ) : (
+        loading ? (
+          <div className="product-list">
+            {[...Array(4)].map((_, i) => <ProductSkeleton key={i} />)}
+          </div>
+        ) : error ? (
+          <div className="error">{error}</div>
+        ) : (
+          <div className="product-list">
+            {visibleProducts.length > 0 ? (
+              visibleProducts.map(product => <ProductCard key={product.id} product={product} />)
+            ) : (
+              <div className="no-products">
+                {searchTerm
+                  ? `No hay productos que coincidan con "${searchTerm}" en esta categoría`
+                  : 'No hay productos disponibles en esta categoría'}
+              </div>
+            )}
+          </div>
+        )
+      )}
     </div>
   );
 }

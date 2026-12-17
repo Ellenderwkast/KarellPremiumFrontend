@@ -27,6 +27,7 @@ import '../styles/productFormMui.css';
 import { Link, useLocation } from 'react-router-dom';
 import {
   AlertTriangle,
+  BadgePercent,
   BarChart3,
   Check,
   CheckCircle2,
@@ -69,6 +70,7 @@ import ExperienceCardsAdmin from '../admin/experience/ExperienceCardsAdmin';
 import AdminSettings from '../admin/settings/AdminSettings';
 import DashboardSalesAnalytics from '../admin/analytics/DashboardSalesAnalytics';
 import AdminProfitability from '../admin/analytics/AdminProfitability';
+import AdminPromotions from '../admin/promotions/AdminPromotions';
 import {
   getOrderProductRevenue,
   getOrderShippingRevenue,
@@ -1851,6 +1853,13 @@ export default function AdminPanel() {
             <span className="admin-nav-label">Rentabilidad y ventas</span>
           </Link>
           <Link
+            to="/admin/promotions"
+            className={`admin-nav-btn${location.pathname.startsWith('/admin/promotions') ? ' active' : ''}`}
+          >
+            <span className="admin-nav-icon" aria-hidden="true"><BadgePercent /></span>
+            <span className="admin-nav-label">Promociones</span>
+          </Link>
+          <Link
             to="/admin/products"
             className={`admin-nav-btn${location.pathname.startsWith('/admin/products') ? ' active' : ''}`}
           >
@@ -1964,6 +1973,9 @@ export default function AdminPanel() {
             )}
             {activeTab === 'experience' && (
               <ExperienceCardsAdmin />
+            )}
+            {activeTab === 'promotions' && (
+              <AdminPromotions />
             )}
             {activeTab === 'settings' && (
               <AdminSettings preferences={adminPreferences} onSavePreferences={saveAdminPreferences} />
@@ -2544,7 +2556,7 @@ export default function AdminPanel() {
                         <div className="mui-section-title">Precio, costo y stock</div>
                         <Grid container spacing={2} className="mui-form-row">
                           <Grid item xs={12} sm={4}>
-                            <TextField label="Precio ($ COP)" name="price" type="number" value={formData.price} onChange={handleFormChange} required fullWidth variant="outlined" inputProps={{ min: 0, step: 0.01 }} />
+                            <TextField label="Precio ($ COP)" name="price" type="number" value={formData.price} onChange={handleFormChange} required fullWidth variant="outlined" inputProps={{ min: 0, step: 0.01 }} helperText="Al reducir el precio, se guardará el precio actual como referencia anterior." />
                           </Grid>
                           <Grid item xs={12} sm={4}>
                             <TextField
@@ -2582,7 +2594,7 @@ export default function AdminPanel() {
                             <Grid container spacing={2} className="mui-form-row">
                                   <Grid item xs={12} sm={6}>
                                     <InputLabel shrink>Imagen principal</InputLabel>
-                                    <input type="file" accept="image/*" onChange={handleImageChange} style={{ marginBottom: 8 }} />
+                                    <input className="mui-image-file-input" type="file" accept="image/*" onChange={handleImageChange} />
                                     {imagePreview && (
                                       <>
                                         <img src={typeof imagePreview === 'string' ? imagePreview : ''} alt="Preview" className="mui-image-preview" />
@@ -2601,7 +2613,7 @@ export default function AdminPanel() {
                                 <InputLabel shrink>Galería (máx. 2 imágenes)</InputLabel>
                                 <div className="gallery-grid">
                                   <div className="gallery-slot">
-                                    <input className="gallery-input" type="file" accept="image/*" onChange={e => handleAdditionalImageAt(0, e)} />
+                                    <input className="gallery-input mui-image-file-input" type="file" accept="image/*" onChange={e => handleAdditionalImageAt(0, e)} />
                                     <div className="gallery-preview">
                                       {additionalImageFiles[0] ? (
                                         <img src={typeof additionalImageFiles[0] === 'string' ? additionalImageFiles[0] : URL.createObjectURL(additionalImageFiles[0])} alt={`Galería 1`} className="mui-image-preview" />
@@ -2609,7 +2621,7 @@ export default function AdminPanel() {
                                     </div>
                                   </div>
                                   <div className="gallery-slot">
-                                    <input className="gallery-input" type="file" accept="image/*" onChange={e => handleAdditionalImageAt(1, e)} />
+                                    <input className="gallery-input mui-image-file-input" type="file" accept="image/*" onChange={e => handleAdditionalImageAt(1, e)} />
                                     <div className="gallery-preview">
                                       {additionalImageFiles[1] ? (
                                         <img src={typeof additionalImageFiles[1] === 'string' ? additionalImageFiles[1] : URL.createObjectURL(additionalImageFiles[1])} alt={`Galería 2`} className="mui-image-preview" />
@@ -2650,7 +2662,7 @@ export default function AdminPanel() {
                               </div>
                             </div>
                             <Grid container spacing={2} className="mui-form-row" alignItems="flex-end">
-                              <Grid item xs={12} sm={4}>
+                              <Grid item xs={6} sm={4}>
                                 <TextField label="Nombre del color" value={variant.name} onChange={e => updateColorVariant(index, 'name', e.target.value)} fullWidth />
                               </Grid>
                               <Grid item xs={6} sm={2} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end' }}>
@@ -2665,7 +2677,7 @@ export default function AdminPanel() {
                               <Grid item xs={6} sm={2}>
                                 <TextField label="#HEX" value={variant.hex} onChange={e => updateColorVariant(index, 'hex', e.target.value)} fullWidth />
                               </Grid>
-                              <Grid item xs={12} sm={4}>
+                              <Grid item xs={6} sm={4}>
                                 <TextField label="Stock disponible" type="number" value={variant.stock} onChange={e => updateColorVariant(index, 'stock', parseInt(e.target.value) || 0)} fullWidth inputProps={{ min: 0, step: 1 }} />
                               </Grid>
                               {formData.category === 'fashion' && (
@@ -2689,16 +2701,16 @@ export default function AdminPanel() {
                                   fullWidth
                                   multiline
                                   minRows={2}
-                                  maxRows={5}
+                                  maxRows={2}
                                   inputProps={{ maxLength: 10000 }}
                                 />
                               </Grid>
                             </Grid>
                             <Grid container spacing={2} className="mui-form-row">
                               {[0, 1, 2].map(imgIndex => (
-                                <Grid item xs={12} sm={4} key={imgIndex}>
+                                <Grid item xs={4} sm={4} key={imgIndex}>
                                   <InputLabel shrink>Imagen {imgIndex + 1}</InputLabel>
-                                  <input type="file" accept="image/*" onChange={e => handleVariantImageChange(index, imgIndex, e.target.files[0])} style={{ marginBottom: 8 }} />
+                                  <input className="mui-image-file-input" type="file" accept="image/*" onChange={e => handleVariantImageChange(index, imgIndex, e.target.files[0])} />
                                   {variant.images?.[imgIndex] && (() => {
                                     const val = variant.images[imgIndex];
                                     const src = (typeof val === 'string') ? getStaticUrl(val) : URL.createObjectURL(val);
@@ -3273,12 +3285,6 @@ export default function AdminPanel() {
                         </button>
                         </div>
                       </div>
-                      {orders.length > 0 && (
-                        <p className="orders-id-note">
-                          El conteo corresponde a pedidos existentes o coincidentes con los filtros. Los IDs no se reutilizan al borrar; por eso el ID más alto puede superar el total mostrado.
-                        </p>
-                      )}
-
                       {filteredOrders.length === 0 ? (
                         <p className="info-text">
                         {orders.length === 0 ? 'No hay pedidos registrados' : 'No se encontraron pedidos que coincidan con los filtros'}

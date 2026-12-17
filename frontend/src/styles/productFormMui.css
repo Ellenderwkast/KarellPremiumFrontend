@@ -1,8 +1,27 @@
 .admin-product-form-horizontal input[type="file"] {
-  font-size: 13px;
-  padding: 4px 0;
+  min-width: 0;
   width: 100%;
-  max-width: 220px;
+  max-width: 100%;
+  padding: 4px 0;
+  overflow: hidden;
+  color: transparent;
+  font-size: 11px;
+  text-overflow: ellipsis;
+}
+
+.admin-product-form-horizontal input[type="file"]::file-selector-button {
+  max-width: 100%;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #334155;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .admin-product-form-horizontal .mui-image-preview {
@@ -18,7 +37,7 @@
   margin-bottom: 8px;
   padding: 0;
   box-sizing: border-box;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   display: block;
 }
@@ -107,7 +126,7 @@
   height: 150px;
   max-width: 100%;
   box-sizing: border-box;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   border-radius: 10px;
   border: 1px solid #e5e7eb;
@@ -209,4 +228,101 @@
   font-size: 0.72rem;
   font-weight: 700;
   vertical-align: middle;
+}
+
+@media (max-width: 600px) {
+  .admin-product-form-horizontal {
+    padding: 0 !important;
+  }
+
+  .admin-product-form-horizontal .MuiCardHeader-root,
+  .admin-product-form-horizontal .MuiCardContent-root {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .admin-product-form-horizontal .mui-form-row {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .admin-product-form-horizontal .MuiGrid-item {
+    min-width: 0;
+  }
+
+  .admin-product-form-horizontal .MuiInputBase-root {
+    min-width: 0;
+  }
+
+  .mui-variant-card {
+    padding: 10px;
+  }
+
+  .mui-variant-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mui-variant-order-actions {
+    width: 100%;
+  }
+
+  .mui-variant-order-btn {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .admin-product-form-horizontal .mui-variant-card .MuiInputBase-multiline {
+    min-height: 68px;
+  }
+
+  .admin-product-form-horizontal .mui-variant-card textarea {
+    min-height: 48px !important;
+    height: 48px !important;
+    overflow-y: auto !important;
+    resize: none;
+  }
+
+  .admin-product-form-horizontal .mui-image-file-input {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-product-form-horizontal .mui-image-file-input::file-selector-button {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .admin-product-form-horizontal .mui-image-preview {
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    aspect-ratio: 1 / 1;
+  }
+
+  .gallery-grid {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .gallery-slot {
+    width: calc(50% - 4px);
+    min-width: 0;
+  }
+
+  .gallery-preview,
+  .gallery-preview .mui-image-preview {
+    width: 100%;
+    min-height: 0;
+  }
+
+  .gallery-preview .mui-image-preview {
+    height: auto;
+    aspect-ratio: 1 / 1;
+  }
 }

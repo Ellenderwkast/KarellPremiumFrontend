@@ -650,8 +650,8 @@ function ProductDetail() {
               {!isOutOfStock ? (
                 <>
                   <span className="price">${Number(product.price).toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
-                  {product.originalPrice && (
-                    <span className="original-price">${Number(product.originalPrice).toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
+                  {Number(product.compareAtPrice) > Number(product.price) && (
+                    <span className="original-price">${Number(product.compareAtPrice).toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
                   )}
                 </>
               ) : (

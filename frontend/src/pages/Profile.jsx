@@ -319,13 +319,6 @@ export default function Profile() {
             </div>
           </div>
 
-          <div className="row">
-            <div className="field full">
-              <label>Nota</label>
-              <textarea name="note" value={form.note} onChange={handle} />
-            </div>
-          </div>
-
           <div className="actions">
             <button className="btn btn-primary" disabled={loading} type="submit">
               {loading ? 'Guardando...' : 'Guardar'}

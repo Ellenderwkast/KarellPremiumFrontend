@@ -41,7 +41,7 @@ function SelectField({ label, id, name, value, onChange, error, options, ...prop
 }
 import { useNavigate } from 'react-router-dom';
 import { useCartStore } from '../store/cartStore';
-import { orderService, paymentService, productService, shippingService, API_URL } from '../services/api';
+import { authService, orderService, paymentService, productService, shippingService, API_URL } from '../services/api';
 import '../styles/checkout.css';
 import { IconCart, IconBox, IconCard } from '../components/CheckoutIcons';
 import { UserRound } from 'lucide-react';
@@ -153,7 +153,7 @@ function Checkout() {
     department: '',
     city: '',
     shippingDaneCode: '',
-    name: auth.user?.name || '',
+    name: [auth.user?.name, auth.user?.lastName].filter(Boolean).join(' '),
     email: auth.user?.email || '',
     phone: auth.user?.phone || '',
     paymentMethod: 'cash_delivery'
@@ -214,6 +214,42 @@ function Checkout() {
       .replace(/\s+/g, ' ');
   const normalizeCityName = s => normalizeDiacritics(s);
   const cityContainsCali = s => /\bcali\b/.test(normalizeCityName(s));
+  useEffect(() => {
+    if (!auth.isAuthenticated) return undefined;
+    let active = true;
+    authService.getProfile()
+      .then(response => {
+        if (active && response.data && typeof response.data === 'object') {
+          auth.setUser({ ...auth.user, ...response.data });
+        }
+      })
+      .catch(profileError => {
+        console.error('No se pudieron cargar los datos guardados para el checkout:', profileError);
+      });
+    return () => {
+      active = false;
+    };
+  }, [auth.isAuthenticated]);
+
+  useEffect(() => {
+    if (!auth.isAuthenticated || !auth.user) return;
+    const profile = auth.user;
+    const department = departments.find(option => normalizeDiacritics(option) === normalizeDiacritics(profile.department)) || '';
+    const cityOptions = department ? (citiesByDepartment[department] || []) : [];
+    const city = cityOptions.find(option => normalizeDiacritics(option) === normalizeDiacritics(profile.city)) || '';
+    const fullName = [profile.name, profile.lastName].filter(Boolean).join(' ').trim();
+
+    setFormData(previous => ({
+      ...previous,
+      name: previous.name || fullName,
+      email: previous.email || profile.email || '',
+      phone: previous.phone || profile.phone || '',
+      shippingAddress: previous.shippingAddress || profile.address || '',
+      department: previous.department || department,
+      city: previous.city || city,
+      shippingDaneCode: previous.shippingDaneCode || getDaneCode(city, department)
+    }));
+  }, [auth.isAuthenticated, auth.user]);
   const hasValidShippingQuote =
     !!selectedCity &&
     normalize(quotedCity) === normalize(selectedCity) &&
@@ -585,7 +621,8 @@ function Checkout() {
           quantity: item.quantity,
           color: item.color || null,
           colorHex: item.colorHex || null,
-          size: item.size || null
+          size: item.size || null,
+          promotionId: item.promotionId || null
         })),
         shippingAddress: formData.shippingAddress,
         department: formData.department,

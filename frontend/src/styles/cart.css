@@ -335,3 +335,19 @@
     font-size: 0.95rem;
   }
 }
+.cart-promotion-label {
+  display: inline-flex;
+  margin: 0.15rem 0 0.35rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #b45309;
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.cart-promotion-summary {
+  color: #b45309;
+  font-size: 0.8em;
+  font-weight: 700;
+}

@@ -59,6 +59,11 @@ function Cart() {
                 />
                 <div className="item-info">
                   <h3>{item.title}</h3>
+                  {item.promotionId && (
+                    <p className="cart-promotion-label">
+                      {item.promotionTitle} · paquete de {item.promotionPackageQuantity}
+                    </p>
+                  )}
                   {item.color && (
                     <p className="item-color">
                       Color:
@@ -73,18 +78,18 @@ function Cart() {
                 </div>
                 <div className="item-quantity">
                   <button
-                    onClick={() => updateQuantity(item.key, Math.max(1, item.quantity - 1))}
-                    disabled={item.quantity <= 1}
+                    onClick={() => updateQuantity(item.key, Math.max(item.promotionPackageQuantity || 1, item.quantity - (item.promotionPackageQuantity || 1)))}
+                    disabled={item.quantity <= (item.promotionPackageQuantity || 1)}
                   >
                     -
                   </button>
                   <input
                     type="number"
-                    value={item.quantity}
-                    onChange={e => updateQuantity(item.key, parseInt(e.target.value) || 1)}
+                    value={item.promotionId ? Math.floor(item.quantity / item.promotionPackageQuantity) : item.quantity}
+                    onChange={e => updateQuantity(item.key, (parseInt(e.target.value) || 1) * (item.promotionPackageQuantity || 1))}
                     min="1"
                   />
-                  <button onClick={() => updateQuantity(item.key, item.quantity + 1)}>+</button>
+                  <button onClick={() => updateQuantity(item.key, item.quantity + (item.promotionPackageQuantity || 1))}>+</button>
                 </div>
                 <div className="item-total">${(item.price * item.quantity).toLocaleString('es-CO', { maximumFractionDigits: 0 })}</div>
                 <button onClick={() => removeItem(item.key)} className="btn btn-danger btn-sm">
@@ -102,6 +107,7 @@ function Cart() {
                   <div className="summary-item-info">
                     <span className="summary-item-name">
                       {item.title}
+                      {item.promotionId && <small className="cart-promotion-summary"> · {item.promotionTitle}</small>}
                       {item.color && (
                         <span className="summary-color-badge">
                           <span
