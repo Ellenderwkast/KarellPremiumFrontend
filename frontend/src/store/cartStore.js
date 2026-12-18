@@ -2,6 +2,16 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { getStaticUrl } from '../services/api';
 
+const getColorQuantityInCart = (item, colorName) => {
+  if (Array.isArray(item.colorSelections) && item.colorSelections.length > 0) {
+    return item.colorSelections
+      .filter(selection => selection.name === colorName)
+      .reduce((total, selection) => total + (Number(selection.quantity) || 1), 0);
+  }
+
+  return item.color === colorName ? Number(item.quantity) || 0 : 0;
+};
+
 export const useCartStore = create(
   persist(
     set => ({
@@ -46,12 +56,7 @@ export const useCartStore = create(
                 const count = selectionCounts.get(selection.name) || 1;
                 const usedElsewhere = state.items
                   .filter(item => item.key !== key && String(item.id) === String(product.id))
-                  .reduce((total, item) => {
-                    const itemSelections = Array.isArray(item.colorSelections) ? item.colorSelections : [];
-                    return total + itemSelections
-                      .filter(value => value.name === selection.name)
-                      .reduce((sum, value) => sum + (Number(value.quantity) || 1), 0);
-                  }, 0);
+                  .reduce((total, item) => total + getColorQuantityInCart(item, selection.name), 0);
                 return Math.floor((Math.max(0, Number(variant.stock) || 0) - usedElsewhere) / count);
               })
             );
@@ -219,21 +224,23 @@ export const useCartStore = create(
                 const variant = variants.find(item => item.name === selection.name);
                 const usedElsewhere = state.items
                   .filter(item => item.key !== key && String(item.id) === String(targetItem.id))
-                  .reduce((total, item) => {
-                    const selections = Array.isArray(item.colorSelections) ? item.colorSelections : [];
-                    return total + selections
-                      .filter(value => value.name === selection.name)
-                      .reduce((sum, value) => sum + (Number(value.quantity) || 1), 0);
-                  }, 0);
+                  .reduce((total, item) => total + getColorQuantityInCart(item, selection.name), 0);
                 return Math.floor((Math.max(0, Number(variant?.stock) || 0) - usedElsewhere) / (counts.get(selection.name) || 1));
               })
             );
             const maxQuantity = Math.max(0, maxPackageCount * packageQuantity);
             const aligned = Math.round(Math.max(packageQuantity, Number(quantity) || packageQuantity) / packageQuantity) * packageQuantity;
             const packageAlignedQty = Math.min(aligned, maxQuantity);
+            const packageMultiplier = packageAlignedQty / packageQuantity;
+            const colorSelections = targetItem.colorSelections.map(selection => ({
+              ...selection,
+              quantity: (Number(selection.quantity) || 1) * packageMultiplier
+            }));
             return {
               items: state.items
-                .map(item => item.key === key ? { ...item, quantity: packageAlignedQty } : item)
+                .map(item => item.key === key
+                  ? { ...item, quantity: packageAlignedQty, colorSelections }
+                  : item)
                 .filter(item => item.quantity > 0)
             };
           }
