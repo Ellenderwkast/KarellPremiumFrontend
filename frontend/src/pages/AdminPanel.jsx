@@ -2677,6 +2677,8 @@ export default function AdminPanel() {
                               <Grid item xs={6} sm={2}>
                                 <TextField label="#HEX" value={variant.hex} onChange={e => updateColorVariant(index, 'hex', e.target.value)} fullWidth />
                               </Grid>
+                            </Grid>
+                            <Grid container spacing={2} className="mui-form-row mui-variant-description-row">
                               <Grid item xs={12}>
                                 <TextField
                                   label={`Descripción del color${variant.name ? ` · ${variant.name}` : ''} (opcional)`}
@@ -2690,6 +2692,8 @@ export default function AdminPanel() {
                                   inputProps={{ maxLength: 10000 }}
                                 />
                               </Grid>
+                            </Grid>
+                            <Grid container spacing={2} className="mui-form-row">
                               <Grid item xs={6} sm={4}>
                                 <TextField label="Stock disponible" type="number" value={variant.stock} onChange={e => updateColorVariant(index, 'stock', parseInt(e.target.value) || 0)} fullWidth inputProps={{ min: 0, step: 1 }} />
                               </Grid>

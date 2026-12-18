@@ -3541,6 +3541,12 @@ content-header.orders-header .order-filters .filter-select {
     align-items: stretch;
   }
 
+  .profitability-header .profitability-export-btn {
+    align-self: flex-start;
+    flex: 0 0 auto;
+    width: fit-content;
+  }
+
   .profitability-product-grid {
     grid-template-columns: 1fr;
   }
@@ -3957,7 +3963,33 @@ body[data-admin-theme="dark"] :is(.modal-content, .admin-modal-card, .MuiPaper-r
 
 @media (max-width: 900px) {
   .admin-sidebar-preferences {
-    margin-top: 0.75rem;
+    top: 1.5rem;
+    right: 0.75rem;
+    margin: 0;
+  }
+
+  .admin-sidebar-brand {
+    padding-right: 112px;
+  }
+
+  .admin-theme-toggle {
+    box-sizing: border-box;
+    min-height: 30px;
+    gap: 0.3rem;
+    padding: 0.18rem 0.4rem;
+    font-size: 0.68rem;
+    line-height: 1;
+  }
+
+  .admin-theme-toggle-icon {
+    width: 20px;
+    height: 20px;
+    flex-basis: 20px;
+  }
+
+  .admin-theme-toggle-icon svg {
+    width: 13px;
+    height: 13px;
   }
 }
 
