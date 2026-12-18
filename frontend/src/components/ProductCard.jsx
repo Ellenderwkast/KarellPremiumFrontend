@@ -6,6 +6,7 @@ import OptimizedImage from './OptimizedImage';
 import { getVariantImageSources } from '../utils/productImagePresentation';
 import { useSwipeNavigation } from '../utils/useSwipeNavigation';
 import { getProductCategoryLabel, getProductSizes, isFashionProduct } from '../utils/productCatalog';
+import { publishWhatsAppContext } from '../utils/whatsappContext';
 import '../styles/productCard.css';
 
 const getProductImageUrls = (product, variant = null) => [...new Set(
@@ -73,6 +74,13 @@ function ProductCard({ product }) {
     setSelectedSize(getProductSizes(product, colorVariant)[0] || null);
     setImages(getProductImageUrls(product, colorVariant));
     setCurrentImageIndex(0);
+    const size = getProductSizes(product, colorVariant)[0] || null;
+    publishWhatsAppContext({
+      productTitle: product.title || product.name,
+      color: colorVariant.name,
+      size,
+      url: `${window.location.origin}/products/${product.slug || product.id}`
+    });
   };
 
   const nextImage = (e) => {
@@ -206,7 +214,15 @@ function ProductCard({ product }) {
                   key={size}
                   className={`product-size-option${selectedSize === size ? ' is-selected' : ''}`}
                   aria-pressed={selectedSize === size}
-                  onClick={() => setSelectedSize(size)}
+                  onClick={() => {
+                    setSelectedSize(size);
+                    publishWhatsAppContext({
+                      productTitle: product.title || product.name,
+                      color: selectedColor?.name || null,
+                      size,
+                      url: `${window.location.origin}/products/${product.slug || product.id}`
+                    });
+                  }}
                 >
                   {size}
                 </button>

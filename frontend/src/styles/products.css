@@ -52,6 +52,23 @@
     overflow: hidden !important;
   }
 
+  @media (max-width: 600px) {
+    .products-page .product-image,
+    .products-page .product-image.product-image--adaptive {
+      width: 100% !important;
+      max-height: 190px !important;
+      aspect-ratio: 4 / 3 !important;
+    }
+
+    .products-page .product-image img,
+    .products-page .product-card-image {
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100% !important;
+      object-fit: contain !important;
+    }
+  }
+
   .products-page .product-image {
     aspect-ratio: 3 / 2 !important;
     height: auto !important;

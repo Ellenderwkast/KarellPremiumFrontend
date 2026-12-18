@@ -1,9 +1,25 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import '../styles/whatsapp.css';
 
 const WhatsAppButton = () => {
   const phone = '573158164656'; // Número fijo de WhatsApp
-  const text = encodeURIComponent('¡Hola! Estoy interesado en sus productos');
+  const [productContext, setProductContext] = useState(null);
+
+  useEffect(() => {
+    const handleContext = event => setProductContext(event.detail || null);
+    window.addEventListener('karell-whatsapp-context', handleContext);
+    return () => window.removeEventListener('karell-whatsapp-context', handleContext);
+  }, []);
+
+  const contextParts = productContext?.productTitle
+    ? [
+        `Hola, estoy interesado en ${productContext.productTitle}`,
+        productContext.color ? `Color: ${productContext.color}` : '',
+        productContext.size ? `Talla: ${productContext.size}` : '',
+        productContext.url ? `Producto: ${productContext.url}` : ''
+      ].filter(Boolean)
+    : ['¡Hola! Estoy interesado en sus productos'];
+  const text = encodeURIComponent(contextParts.join('\n'));
   const href = `https://wa.me/${phone}?text=${text}`;
 
   return (

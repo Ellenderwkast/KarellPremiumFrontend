@@ -562,6 +562,38 @@ textarea[name="description"], .product-description-textarea {
     overflow: visible;
   }
 
+  .admin-sidebar-brand {
+    padding-right: 120px;
+  }
+
+  .admin-sidebar-preferences {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.75rem;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .admin-theme-toggle {
+    width: auto;
+    min-height: 32px;
+    padding: 0.32rem 0.48rem;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+  }
+
+  .admin-theme-toggle-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .admin-theme-toggle-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+
   .admin-main {
     margin-left: 0;
   }
@@ -2573,6 +2605,46 @@ content-header.orders-header .order-filters .filter-select {
   .modal-content { max-width: 96vw; }
 }
 
+@media (max-width: 600px) {
+  .admin-orders-table {
+    min-width: 680px;
+    font-size: 10.5px;
+  }
+
+  .admin-orders-table th,
+  .admin-orders-table td {
+    padding: 5px 6px;
+  }
+
+  .admin-contents-list .admin-table {
+    min-width: 590px;
+    font-size: 10.5px;
+  }
+
+  .admin-contents-list .admin-table th,
+  .admin-contents-list .admin-table td {
+    padding: 5px 6px;
+  }
+
+  .admin-contents-list .admin-table td:nth-child(1) {
+    width: 58px;
+  }
+
+  .admin-contents-list .admin-table td:nth-child(2) {
+    min-width: 140px;
+  }
+
+  .admin-contents-list .list-actions .btn {
+    width: auto;
+    min-width: 140px;
+    min-height: 34px;
+    max-width: none;
+    padding: 0.42rem 0.78rem;
+    font-size: 0.86rem;
+    border-radius: 10px;
+  }
+}
+
 /* Ensure tables always show horizontal scroll on very small devices but don't break layout */
 .table-container { -webkit-overflow-scrolling: touch; }
 
@@ -3971,6 +4043,30 @@ body[data-admin-theme="dark"] :is(.modal-content, .admin-modal-card, .MuiPaper-r
   transition: background-color 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
 }
 
+.shipment-guide-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.shipment-guide-heading-row,
+.shipment-guide-controls,
+.shipment-guide-search-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.shipment-guide-heading-row h4 {
+  margin: 0;
+}
+
+.shipment-guide-search-form {
+  margin: 0;
+}
+
 .shipment-guide-search-button:hover:not(:disabled) {
   background: var(--primary-dark);
   box-shadow: 0 3px 10px color-mix(in srgb, var(--primary-color) 25%, transparent);
@@ -4163,6 +4259,43 @@ body[data-admin-theme="dark"] .admin-preferences-loading {
 }
 
 @media (max-width: 600px) {
+  .shipment-guide-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .shipment-guide-heading-row {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .shipment-guide-heading-row h4 {
+    font-size: 1rem;
+  }
+
+  .shipment-guide-controls,
+  .shipment-guide-search-form {
+    width: 100%;
+  }
+
+  .shipment-guide-search-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .shipment-guide-search-form input,
+  .shipment-guide-search-form button {
+    width: 100%;
+  }
+
+  .page-size-select {
+    width: auto;
+  }
+
+  .page-size-select-label {
+    white-space: nowrap;
+  }
+
   .content-header.orders-header .order-filters {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -4215,5 +4348,16 @@ body[data-admin-theme="dark"] .admin-preferences-loading {
   .interests-search-controls .interests-search-input {
     min-width: 0;
     flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .profitability-export-btn {
+    width: auto;
+    min-width: 0;
+    min-height: 32px;
+    padding: 0.42rem 0.72rem;
+    font-size: 0.78rem;
+    border-radius: 8px;
   }
 }

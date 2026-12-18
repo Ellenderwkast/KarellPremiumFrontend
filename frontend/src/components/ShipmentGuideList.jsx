@@ -97,18 +97,18 @@ export default function ShipmentGuideList({ guides, loading, error, onRefresh, o
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <h4 style={{ margin: 0 }}>Guías generadas</h4>
+      <div className="shipment-guide-header">
+        <div className="shipment-guide-heading-row">
+          <h4>Guías generadas</h4>
           {/* Page size selector moved next to title (left side) */}
           {typeof onPageSizeChange === 'function' ? (
             <div style={{ marginLeft: 8 }}>
-              <PageSizeSelect compact pageSize={pageSize} setPageSize={(v) => { onPageSizeChange(v); }} storageKey="guides_page_size" selectStyle={{ minWidth: 44, padding: 1 }} />
+              <PageSizeSelect label="Página" compact pageSize={pageSize} setPageSize={(v) => { onPageSizeChange(v); }} storageKey="guides_page_size" selectStyle={{ minWidth: 44, padding: 1 }} />
             </div>
           ) : null}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <form onSubmit={e => { e.preventDefault(); triggerSearch(); }} className="admin-form-row" style={{ margin: 0 }}>
+        <div className="shipment-guide-controls">
+          <form onSubmit={e => { e.preventDefault(); triggerSearch(); }} className="admin-form-row shipment-guide-search-form">
             <input
               type="text"
               placeholder="Buscar por # orden, guía, estado..."

@@ -11,6 +11,7 @@ import { renderDescription } from '../utils/renderDescription.jsx';
 import { getVariantImageSources } from '../utils/productImagePresentation';
 import { useSwipeNavigation } from '../utils/useSwipeNavigation';
 import { getProductCategoryLabel, getProductSizes, isFashionProduct } from '../utils/productCatalog';
+import { publishWhatsAppContext } from '../utils/whatsappContext';
 
 const getProductImageUrls = (product, variant = null) => {
   const imageUrls = getVariantImageSources(product, variant)
@@ -38,6 +39,17 @@ function ProductDetail() {
   const [imageAspectRatios, setImageAspectRatios] = useState({});
   const { addItem } = useCartStore();
   const { user, isAuthenticated } = useAuthStore();
+
+  useEffect(() => {
+    if (!product) return undefined;
+    publishWhatsAppContext({
+      productTitle: product.title || product.name,
+      color: selectedColor?.name || null,
+      size: selectedSize || null,
+      url: window.location.href
+    });
+    return () => publishWhatsAppContext(null);
+  }, [product, selectedColor, selectedSize]);
 
   useEffect(() => {
     if (!cartNotice) return undefined;
@@ -195,6 +207,13 @@ function ProductDetail() {
     setImages(colorImages);
     setCurrentImage(colorImages[0]);
     setCurrentImageIndex(0);
+    const size = getProductSizes(product, colorVariant)[0] || null;
+    publishWhatsAppContext({
+      productTitle: product.title || product.name,
+      color: colorVariant.name,
+      size,
+      url: window.location.href
+    });
   };
 
   const nextImage = () => {
@@ -637,7 +656,15 @@ function ProductDetail() {
                       key={size}
                       className={`product-size-detail-option${selectedSize === size ? ' is-selected' : ''}`}
                       aria-pressed={selectedSize === size}
-                      onClick={() => setSelectedSize(size)}
+                      onClick={() => {
+                        setSelectedSize(size);
+                        publishWhatsAppContext({
+                          productTitle: product.title || product.name,
+                          color: selectedColor?.name || null,
+                          size,
+                          url: window.location.href
+                        });
+                      }}
                     >
                       {size}
                     </button>

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 
-export default function PageSizeSelect({ pageSize, setPageSize, storageKey = 'admin_page_size', compact = false, selectStyle = {} }) {
+export default function PageSizeSelect({ pageSize, setPageSize, storageKey = 'admin_page_size', compact = false, selectStyle = {}, label = 'Filas por página:' }) {
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(storageKey);
@@ -32,8 +32,8 @@ export default function PageSizeSelect({ pageSize, setPageSize, storageKey = 'ad
   const labelStyle = { fontSize: compact ? 12 : 13, color: '#374151' };
 
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-      <label style={labelStyle}>Filas por página:</label>
+    <div className="page-size-select" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      <label className="page-size-select-label" style={labelStyle}>{label}</label>
       <select value={pageSize} onChange={onChange} style={baseSelectStyle}>
         <option value={10}>10</option>
         <option value={25}>25</option>

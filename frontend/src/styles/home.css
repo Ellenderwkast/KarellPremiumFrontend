@@ -943,10 +943,7 @@
   }
 
   .store-categories-controls {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.4rem;
-    margin-top: 0.55rem;
+    display: none;
   }
 
   .store-categories-controls button {
@@ -966,7 +963,7 @@
   }
 
   .store-category-card {
-    min-height: 74px;
+    min-height: 68px;
     gap: 0.45rem;
     padding: 0.6rem;
   }
