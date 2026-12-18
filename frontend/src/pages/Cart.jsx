@@ -73,6 +73,11 @@ function Cart() {
                       </span>
                     </p>
                   )}
+                  {Array.isArray(item.colorSelections) && item.colorSelections.length > 0 && (
+                    <p className="item-colors">
+                      Colores: <strong>{item.colorSelections.map(selection => selection.name).join(', ')}</strong>
+                    </p>
+                  )}
                   {item.size && <p className="item-size">Talla: <strong>{item.size}</strong></p>}
                   <p className="item-price">${Number(item.price).toLocaleString('es-CO', { maximumFractionDigits: 0 })}</p>
                 </div>

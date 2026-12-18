@@ -15,6 +15,83 @@ export const useCartStore = create(
             ? Math.max(2, Number(options.promotionPackageQuantity) || 2)
             : 1;
           if (promotionId && quantity % promotionPackageQuantity !== 0) return state;
+          const colorSelections = Array.isArray(options.colorSelections)
+            ? options.colorSelections
+                .map(selection => ({
+                  name: String(selection?.name || '').trim(),
+                  hex: String(selection?.hex || '').trim(),
+                  quantity: Math.max(1, Number(selection?.quantity) || 1)
+                }))
+                .filter(selection => selection.name)
+            : null;
+          if (promotionId && colorSelections?.length) {
+            const selectionCounts = colorSelections.reduce((counts, selection) => {
+              counts.set(selection.name, (counts.get(selection.name) || 0) + selection.quantity);
+              return counts;
+            }, new Map());
+            const selectionKey = colorSelections.map(selection => selection.name).join('>');
+            const productKey = `${product.id}::colors:${selectionKey}`;
+            const key = `promotion:${promotionId}::${productKey}`;
+            const existingItem = state.items.find(item => item.key === key);
+            const variants = Array.isArray(product.attributes?.colorVariants)
+              ? product.attributes.colorVariants
+              : [];
+            const selectedVariants = colorSelections.map(selection =>
+              variants.find(variant => String(variant?.name || '') === selection.name)
+            );
+            if (selectedVariants.some(variant => !variant)) return state;
+            const availablePackageCount = Math.min(
+              ...colorSelections.map(selection => {
+                const variant = selectedVariants.find(item => item.name === selection.name);
+                const count = selectionCounts.get(selection.name) || 1;
+                const usedElsewhere = state.items
+                  .filter(item => item.key !== key && String(item.id) === String(product.id))
+                  .reduce((total, item) => {
+                    const itemSelections = Array.isArray(item.colorSelections) ? item.colorSelections : [];
+                    return total + itemSelections
+                      .filter(value => value.name === selection.name)
+                      .reduce((sum, value) => sum + (Number(value.quantity) || 1), 0);
+                  }, 0);
+                return Math.floor((Math.max(0, Number(variant.stock) || 0) - usedElsewhere) / count);
+              })
+            );
+            const maxAllowed = availablePackageCount * promotionPackageQuantity;
+            const requestedQuantity = existingItem
+              ? existingItem.quantity + quantity
+              : quantity;
+            const cappedQuantity = Math.min(requestedQuantity, maxAllowed);
+            if (cappedQuantity <= 0) return state;
+            const primaryVariant = selectedVariants[0];
+            const primaryImage = getStaticUrl(
+              Array.isArray(primaryVariant?.images)
+                ? primaryVariant.images.find(Boolean)
+                : primaryVariant?.image || product.image || product.attributes?.image || ''
+            );
+            const size = options.size ? String(options.size).trim() : null;
+            const nextItem = {
+              key,
+              id: product.id,
+              title: product.title || product.name || '',
+              price: Number(options.unitPrice) || 0,
+              promotionId,
+              promotionTitle: String(options.promotionTitle || 'Promoción'),
+              promotionPackageQuantity,
+              promotionPackagePrice: Number(options.promotionPackagePrice) || 0,
+              image: primaryImage,
+              color: primaryVariant?.name || null,
+              colorHex: primaryVariant?.hex || null,
+              colorSelections,
+              size,
+              stock: Number(product.stock ?? 0),
+              quantity: cappedQuantity,
+              attributes: product.attributes || {}
+            };
+            return {
+              items: existingItem
+                ? state.items.map(item => item.key === key ? { ...item, quantity: cappedQuantity } : item)
+                : [...state.items, nextItem]
+            };
+          }
           // If no color provided but product has colorVariants, default to the first variant
           const rawColorVariants = Array.isArray(product.attributes?.colorVariants)
             ? product.attributes.colorVariants
@@ -128,6 +205,38 @@ export const useCartStore = create(
         set(state => {
           const targetItem = state.items.find(item => item.key === key);
           if (!targetItem) return state;
+          if (Array.isArray(targetItem.colorSelections) && targetItem.colorSelections.length > 0) {
+            const packageQuantity = Number(targetItem.promotionPackageQuantity) || 1;
+            const variants = Array.isArray(targetItem.attributes?.colorVariants)
+              ? targetItem.attributes.colorVariants
+              : [];
+            const counts = targetItem.colorSelections.reduce((map, selection) => {
+              map.set(selection.name, (map.get(selection.name) || 0) + (Number(selection.quantity) || 1));
+              return map;
+            }, new Map());
+            const maxPackageCount = Math.min(
+              ...targetItem.colorSelections.map(selection => {
+                const variant = variants.find(item => item.name === selection.name);
+                const usedElsewhere = state.items
+                  .filter(item => item.key !== key && String(item.id) === String(targetItem.id))
+                  .reduce((total, item) => {
+                    const selections = Array.isArray(item.colorSelections) ? item.colorSelections : [];
+                    return total + selections
+                      .filter(value => value.name === selection.name)
+                      .reduce((sum, value) => sum + (Number(value.quantity) || 1), 0);
+                  }, 0);
+                return Math.floor((Math.max(0, Number(variant?.stock) || 0) - usedElsewhere) / (counts.get(selection.name) || 1));
+              })
+            );
+            const maxQuantity = Math.max(0, maxPackageCount * packageQuantity);
+            const aligned = Math.round(Math.max(packageQuantity, Number(quantity) || packageQuantity) / packageQuantity) * packageQuantity;
+            const packageAlignedQty = Math.min(aligned, maxQuantity);
+            return {
+              items: state.items
+                .map(item => item.key === key ? { ...item, quantity: packageAlignedQty } : item)
+                .filter(item => item.quantity > 0)
+            };
+          }
           const variants = Array.isArray(targetItem.attributes?.colorVariants)
             ? targetItem.attributes.colorVariants
             : [];

@@ -621,6 +621,7 @@ function Checkout() {
           quantity: item.quantity,
           color: item.color || null,
           colorHex: item.colorHex || null,
+          colorSelections: item.colorSelections || null,
           size: item.size || null,
           promotionId: item.promotionId || null
         })),

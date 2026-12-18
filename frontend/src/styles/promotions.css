@@ -85,7 +85,7 @@
 
 .promotion-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
 }
 
@@ -98,6 +98,12 @@
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+}
+
+@media (max-width: 1200px) {
+  .promotion-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .promotion-card-gallery {
@@ -116,6 +122,16 @@
   height: 66%;
   object-fit: contain;
   filter: drop-shadow(0 8px 10px rgba(15, 23, 42, 0.16));
+}
+
+.promotion-card-product-image--2 {
+  width: 72%;
+  height: 72%;
+}
+
+.promotion-card-product-image--3 {
+  width: 78%;
+  height: 78%;
 }
 
 .promotion-card-product-image--1 {
@@ -263,19 +279,40 @@
 }
 
 @media (max-width: 600px) {
+  .promotion-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
   .promotion-card {
-    grid-template-columns: minmax(95px, 0.72fr) minmax(0, 1.28fr);
+    grid-template-columns: 1fr;
   }
 
   .promotion-card-gallery {
-    min-height: 250px;
+    min-height: 150px;
   }
 
   .promotion-card-content {
-    padding: 0.75rem;
+    padding: 0.65rem;
   }
 
   .promotion-card-content h3 {
-    font-size: 0.98rem;
+    font-size: 0.86rem;
+  }
+
+  .promotion-card-field {
+    margin-bottom: 0.35rem;
+    font-size: 0.68rem;
+  }
+
+  .promotion-card-field select {
+    padding: 0.34rem 0.42rem;
+    font-size: 0.72rem;
+  }
+
+  .promotion-card-add {
+    min-height: 34px;
+    padding: 0.35rem;
+    font-size: 0.76rem;
   }
 }

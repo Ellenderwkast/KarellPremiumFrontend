@@ -150,7 +150,7 @@ function AdminProfitability({ orders, products = [], onOrderUpdated }) {
       order.expenses == null ? 'Sin registrar' : order.expenses.toFixed(2),
       order.netProfit == null ? 'No calculable' : order.netProfit.toFixed(2)
     ]);
-    const csv = ['sep=;', header, ...rows].map(row => row.map(csvCell).join(';')).join('\r\n');
+    const csv = ['sep=;', [header, ...rows].map(row => row.map(csvCell).join(';')).join('\r\n')].join('\r\n');
     const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
