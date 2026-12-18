@@ -39,7 +39,11 @@ Inicia el servidor de desarrollo en http://localhost:3000
 npm run build
 ```
 
-Crea una compilación optimizada para producción
+Crea una compilación optimizada para producción y prerenderiza las fichas públicas de producto. El build consulta el catálogo público del backend para incluir su título, descripción, imagen, precio y datos estructurados en el HTML inicial. En Vercel, el build se cancela si no puede obtener el catálogo, para evitar publicar páginas de producto incompletas.
+
+Si el backend de compilación no es el predeterminado, configura `PRERENDER_API_URL` con la URL base de su API, por ejemplo `https://api.ejemplo.com/api`. `PRERENDER_SITEMAP_URL` permite indicar una URL de sitemap alternativa.
+
+Las URLs de producto que no se generen desde el catálogo público devuelven una página 404 real en Vercel. El servidor Express también valida la existencia y visibilidad del producto antes de servir el fallback SPA.
 
 ### Preview
 

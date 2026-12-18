@@ -198,7 +198,7 @@ function ProductList({ homeMode = false }) {
             onClick={() => setShowPromotions(true)}
           >
             <Sparkles size={16} aria-hidden="true" />
-            Promoción
+            <span className="promotion-filter-label">Promoción</span>
           </button>
         </nav>
       ) : availableCategories.length > 1 && (

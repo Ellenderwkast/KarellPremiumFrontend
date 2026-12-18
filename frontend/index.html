@@ -42,6 +42,9 @@
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://www.karellpremium.com.co/images/logo_2026.png" />
+    <meta name="prerender-product-title" content="" />
+    <meta name="prerender-product-description" content="" />
+    <meta name="prerender-product-image" content="" />
 
     <!-- Fallback de metadatos estáticos por ruta (para crawlers sin JS/hidratación). Incluye patrones para PDP y blog. -->
     <script>
@@ -112,11 +115,17 @@
         var isBlogPost = !meta && /^\/blog\/[A-Za-z0-9._~%-]+/.test(path);
         if (!meta && isProductDetail) {
           var slug = path.split('/').pop();
+          var productTitle = document.querySelector('meta[name="prerender-product-title"]')?.content;
+          var productDescription = document.querySelector('meta[name="prerender-product-description"]')?.content;
+          var productImage = document.querySelector('meta[name="prerender-product-image"]')?.content;
+          var readableSlug = slug.replace(/[-_]+/g, ' ');
+          try { readableSlug = decodeURIComponent(readableSlug); } catch (_) {}
           meta = {
-            title: decodeURIComponent(slug).replace(/[-_]+/g, ' ') + ' | Comprar en Karell Premium',
-            description: 'Compra ' + decodeURIComponent(slug).replace(/[-_]+/g, ' ') + ' con envío a toda Colombia y pago contra entrega en Karell Premium.',
+            title: productTitle || readableSlug + ' | Comprar en Karell Premium',
+            description: productDescription || 'Compra ' + readableSlug + ' con envío a toda Colombia y pago contra entrega en Karell Premium.',
             robots: 'index, follow',
-            ogType: 'product'
+            ogType: 'product',
+            ogImage: productImage || ''
           };
         }
         if (!meta && isBlogPost) {
@@ -150,14 +159,28 @@
         setMeta('og:title', meta.title, true);
         setMeta('og:description', meta.description, true);
         setMeta('og:type', meta.ogType || 'website', true);
-        setMeta('og:image', base + '/images/logo_2026.png', true);
-        setMeta('og:image:secure_url', base + '/images/logo_2026.png', true);
-        setMeta('og:image:type', 'image/png', true);
-        setMeta('og:image:width', '1024', true);
-        setMeta('og:image:height', '1024', true);
+        var image = meta.ogImage || base + '/images/logo_2026.png';
+        var imagePath = image.split('?')[0].toLowerCase();
+        var imageType = imagePath.endsWith('.webp')
+          ? 'image/webp'
+          : imagePath.endsWith('.png')
+            ? 'image/png'
+            : imagePath.endsWith('.avif')
+              ? 'image/avif'
+              : 'image/jpeg';
+        setMeta('og:image', image, true);
+        setMeta('og:image:secure_url', image, true);
+        setMeta('og:image:type', imageType, true);
+        if (meta.ogImage) {
+          document.head.querySelector('meta[property="og:image:width"]')?.remove();
+          document.head.querySelector('meta[property="og:image:height"]')?.remove();
+        } else {
+          setMeta('og:image:width', '1024', true);
+          setMeta('og:image:height', '1024', true);
+        }
         setMeta('twitter:title', meta.title, false);
         setMeta('twitter:description', meta.description, false);
-        setMeta('twitter:image', base + '/images/logo_2026.png', false);
+        setMeta('twitter:image', image, false);
 
         var canonical = document.head.querySelector('link[rel="canonical"]');
         if (!canonical) {
@@ -214,6 +237,7 @@
     <h1 id="seo-h1-fallback" style="position:absolute;left:-99999px;top:auto;width:1px;height:1px;overflow:hidden;white-space:nowrap;">
       Karell Premium
     </h1>
+    <!-- SEO_PRERENDER_CONTENT -->
     <div id="root"></div>
     <div id="modal-root"></div>
     <script>

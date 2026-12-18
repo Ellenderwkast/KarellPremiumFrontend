@@ -8,6 +8,14 @@ const distDir = path.resolve(__dirname, '../dist');
 const templatePath = path.join(distDir, 'index.html');
 const SITE_BASE = 'https://www.karellpremium.com.co';
 const OG_IMAGE = `${SITE_BASE}/images/logo_2026.png`;
+const DEFAULT_BACKEND_URL = 'https://karellpremiumbackend-production.up.railway.app';
+const configuredApiUrl = process.env.PRERENDER_API_URL || process.env.VITE_API_URL || `${DEFAULT_BACKEND_URL}/api`;
+const normalizedApiUrl = configuredApiUrl.replace(/\/+$/, '');
+const API_BASE_URL = /^https?:\/\//i.test(configuredApiUrl)
+  ? (/\/api$/i.test(normalizedApiUrl) ? normalizedApiUrl : `${normalizedApiUrl}/api`)
+  : `${DEFAULT_BACKEND_URL}/api`;
+const API_ORIGIN = new URL(API_BASE_URL).origin;
+const SITEMAP_SOURCE = process.env.PRERENDER_SITEMAP_URL || `${API_ORIGIN}/sitemap.xml`;
 
 if (!fs.existsSync(templatePath)) {
   console.error('No se encontró dist/index.html. Ejecuta primero "npm run build".');
@@ -76,8 +84,6 @@ const routeMeta = {
 
 const baseRoutes = Object.keys(routeMeta);
 
-const SITEMAP_SOURCE = process.env.PRERENDER_SITEMAP_URL || 'https://karellpremiumbackend.onrender.com/sitemap.xml';
-
 function extractLocs(xml) {
   const regex = /<loc>(.*?)<\/loc>/g;
   const urls = [];
@@ -116,6 +122,26 @@ async function getRoutesFromSitemap() {
   }
 }
 
+async function getPublicProducts() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/products`);
+    if (!response.ok) {
+      console.warn(`No se pudo leer el catálogo para prerender (${response.status}) en ${API_BASE_URL}/products`);
+      return null;
+    }
+
+    const products = await response.json();
+    if (!Array.isArray(products)) {
+      console.warn('La API no devolvió una lista de productos para prerender.');
+      return null;
+    }
+    return products.filter(product => product?.slug && !product.attributes?.isHidden);
+  } catch (error) {
+    console.warn('No se pudo obtener el catálogo para prerender:', error.message);
+    return null;
+  }
+}
+
 async function getBlogRoutes() {
   try {
     const blogModule = await import(pathToFileURL(path.resolve(__dirname, '../src/blogdata/posts.js')).href);
@@ -127,38 +153,18 @@ async function getBlogRoutes() {
   }
 }
 
-function getProductRoutes() {
-  const routes = [];
-  const env = process.env.PRERENDER_PRODUCT_SLUGS;
-  if (env) {
-    env.split(',').map(s => s.trim()).filter(Boolean).forEach(slug => routes.push(`/products/${slug}`));
-  }
-
-  const jsonPath = path.resolve(__dirname, './product-slugs.json');
-  if (fs.existsSync(jsonPath)) {
-    try {
-      const raw = fs.readFileSync(jsonPath, 'utf8');
-      const list = JSON.parse(raw);
-      if (Array.isArray(list)) {
-        list.filter(Boolean).forEach(slug => routes.push(`/products/${slug}`));
-      }
-    } catch (e) {
-      console.warn('No se pudieron leer product-slugs.json:', e.message);
-    }
-  }
-
-  return routes;
-}
-
-function metaForRoute(route) {
+function metaForRoute(route, product = null) {
   if (routeMeta[route]) return routeMeta[route];
   const isProductDetail = /^\/products\/[A-Za-z0-9._~%-]+/.test(route);
   const isBlogPost = /^\/blog\/[A-Za-z0-9._~%-]+/.test(route);
   if (isProductDetail) {
     const slug = route.split('/').pop();
+    const title = product?.title || decodeURIComponent(slug).replace(/[-_]+/g, ' ');
     return {
-      title: `${decodeURIComponent(slug).replace(/[-_]+/g, ' ')} | Comprar en Karell Premium`,
-      description: `Compra ${decodeURIComponent(slug).replace(/[-_]+/g, ' ')} con envío a toda Colombia y pago contra entrega en Karell Premium.`,
+      title: `${title} | Comprar en Karell Premium`,
+      description: product?.description
+        ? plainText(product.description).slice(0, 300)
+        : `Compra ${title} con envío a toda Colombia y pago contra entrega en Karell Premium.`,
       robots: 'index, follow',
       ogType: 'product'
     };
@@ -175,36 +181,145 @@ function metaForRoute(route) {
   return null;
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function plainText(value) {
+  return String(value ?? '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function getProductImage(product) {
+  const attributes = product?.attributes || {};
+  const firstVariant = Array.isArray(attributes.colorVariants)
+    ? attributes.colorVariants.find(variant => variant?.image || variant?.images?.length)
+    : null;
+  const rawImage = [
+    product?.image,
+    attributes.image,
+    Array.isArray(attributes.images) ? attributes.images[0] : null,
+    Array.isArray(attributes.gallery) ? attributes.gallery[0] : null,
+    firstVariant?.image,
+    Array.isArray(firstVariant?.images) ? firstVariant.images[0] : null
+  ].find(Boolean);
+  const image = typeof rawImage === 'string'
+    ? rawImage
+    : rawImage?.url || rawImage?.path || rawImage?.image || '';
+
+  if (!image) return '';
+  if (/^https?:\/\//i.test(image)) return image;
+  if (image.startsWith('/images/')) return `${SITE_BASE}${image}`;
+  return `${API_ORIGIN}${image.startsWith('/') ? '' : '/'}${image}`;
+}
+
+function renderProductSnapshot(product) {
+  const title = plainText(product.title);
+  const description = plainText(product.description);
+  const image = getProductImage(product);
+  const price = Number(product.price);
+  const stock = Number(product.stock) || 0;
+  const imageHtml = image
+    ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" width="640" height="640" fetchpriority="high" />`
+    : '';
+  const descriptionHtml = description
+    ? `<p>${escapeHtml(description)}</p>`
+    : '';
+  const priceHtml = Number.isFinite(price)
+    ? `<p class="seo-prerender-price">Precio: <strong>$${price.toLocaleString('es-CO')} COP</strong></p>`
+    : '';
+  const availability = stock > 0 ? 'Disponible' : 'Agotado';
+  const imageList = image ? [image] : [];
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: title,
+    description,
+    image: imageList,
+    sku: product.sku || undefined,
+    offers: {
+      '@type': 'Offer',
+      priceCurrency: 'COP',
+      price: Number.isFinite(price) ? price.toFixed(2) : undefined,
+      availability: stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      url: `${SITE_BASE}/products/${encodeURIComponent(product.slug)}`
+    }
+  };
+  const jsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
+
+  return `<main id="seo-prerender" class="seo-prerender">
+    <article class="seo-prerender-product">
+      ${imageHtml}
+      <div>
+        <h1>${escapeHtml(title)}</h1>
+        ${descriptionHtml}
+        ${priceHtml}
+        <p>Disponibilidad: <strong>${availability}</strong></p>
+        <a href="/products">Volver al catálogo</a>
+      </div>
+    </article>
+  </main>
+  <script id="prerender-product-jsonld" type="application/ld+json">${jsonLd}</script>`;
+}
+
+function getImageType(image) {
+  const imagePath = String(image || '').split('?')[0].toLowerCase();
+  if (imagePath.endsWith('.webp')) return 'image/webp';
+  if (imagePath.endsWith('.png')) return 'image/png';
+  if (imagePath.endsWith('.avif')) return 'image/avif';
+  return 'image/jpeg';
+}
+
 function setMeta(html, name, content, attr = 'name') {
   if (!content) return html;
   const pattern = new RegExp(`(<meta[^>]*${attr}=["']${name}["'][^>]*content=["'])[^"']*(["'][^>]*>)`, 'i');
   if (pattern.test(html)) {
-    return html.replace(pattern, `$1${content}$2`);
+    return html.replace(pattern, (_match, prefix, suffix) => `${prefix}${escapeHtml(content)}${suffix}`);
   }
   // si no existe, insertar antes del cierre de </head>
-  const injection = `  <meta ${attr}="${name}" content="${content}" />\n`; 
-  return html.replace('</head>', `${injection}</head>`);
+  const injection = `  <meta ${attr}="${name}" content="${escapeHtml(content)}" />\n`;
+  return html.replace('</head>', () => `${injection}</head>`);
 }
 
 function setTitle(html, title) {
-  return html.replace(/<title>[^<]*<\/title>/i, `<title>${title}</title>`);
+  return html.replace(/<title>[^<]*<\/title>/i, () => `<title>${escapeHtml(title)}</title>`);
 }
 
 function setCanonical(html, href) {
   const pattern = /(<link[^>]*rel=["']canonical["'][^>]*href=["'])[^"']*(["'][^>]*>)/i;
-  if (pattern.test(html)) return html.replace(pattern, `$1${href}$2`);
-  const injection = `  <link rel="canonical" href="${href}" />\n`;
-  return html.replace('</head>', `${injection}</head>`);
+  if (pattern.test(html)) return html.replace(pattern, (_match, prefix, suffix) => `${prefix}${escapeHtml(href)}${suffix}`);
+  const injection = `  <link rel="canonical" href="${escapeHtml(href)}" />\n`;
+  return html.replace('</head>', () => `${injection}</head>`);
+}
+
+function removeMeta(html, name, attr = 'property') {
+  const pattern = new RegExp(`<meta[^>]*${attr}=["']${name}["'][^>]*>\\s*`, 'i');
+  return html.replace(pattern, '');
 }
 
 async function main() {
   const blogRoutes = await getBlogRoutes();
-  const productRoutes = getProductRoutes();
+  const products = await getPublicProducts();
+  if (process.env.VERCEL && products === null) {
+    throw new Error('No se pudo obtener el catálogo; se cancela el build para evitar desplegar fichas de producto incompletas.');
+  }
   const sitemapRoutes = await getRoutesFromSitemap();
-  const allRoutes = Array.from(new Set([...baseRoutes, ...blogRoutes, ...productRoutes, ...sitemapRoutes]));
+  const productRoutes = (products || []).map(product => `/products/${encodeURIComponent(product.slug)}`);
+  const blogSitemapRoutes = sitemapRoutes.filter(route => route.startsWith('/blog/'));
+  const allRoutes = Array.from(new Set([...baseRoutes, ...blogRoutes, ...productRoutes, ...blogSitemapRoutes]));
 
   for (const route of allRoutes) {
-    const meta = metaForRoute(route);
+    const isProductRoute = route.startsWith('/products/');
+    const slug = isProductRoute ? decodeURIComponent(route.split('/').pop()) : null;
+    const product = isProductRoute ? products?.find(item => item.slug === slug) : null;
+    const meta = metaForRoute(route, product);
     if (!meta) continue;
 
     let html = template;
@@ -217,21 +332,37 @@ async function main() {
     html = setMeta(html, 'og:title', meta.title, 'property');
     html = setMeta(html, 'og:description', meta.description, 'property');
     html = setMeta(html, 'og:type', meta.ogType || 'website', 'property');
-    html = setMeta(html, 'og:image', OG_IMAGE, 'property');
-    html = setMeta(html, 'og:image:secure_url', OG_IMAGE, 'property');
-    html = setMeta(html, 'og:image:type', 'image/png', 'property');
-    html = setMeta(html, 'og:image:width', '1024', 'property');
-    html = setMeta(html, 'og:image:height', '1024', 'property');
+    const productImage = product ? getProductImage(product) : '';
+    const openGraphImage = productImage || OG_IMAGE;
+    html = setMeta(html, 'og:image', openGraphImage, 'property');
+    html = setMeta(html, 'og:image:secure_url', openGraphImage, 'property');
+    html = setMeta(html, 'og:image:type', getImageType(openGraphImage), 'property');
+    if (productImage) {
+      html = removeMeta(html, 'og:image:width');
+      html = removeMeta(html, 'og:image:height');
+    } else {
+      html = setMeta(html, 'og:image:width', '1024', 'property');
+      html = setMeta(html, 'og:image:height', '1024', 'property');
+    }
     html = setMeta(html, 'twitter:title', meta.title, 'name');
     html = setMeta(html, 'twitter:description', meta.description, 'name');
-    html = setMeta(html, 'twitter:image', OG_IMAGE, 'name');
+    html = setMeta(html, 'twitter:image', openGraphImage, 'name');
+    if (product) {
+      html = setMeta(html, 'prerender-product-title', meta.title, 'name');
+      html = setMeta(html, 'prerender-product-description', meta.description, 'name');
+      html = setMeta(html, 'prerender-product-image', productImage, 'name');
+      html = html.replace('<!-- SEO_PRERENDER_CONTENT -->', renderProductSnapshot(product));
+      html = html.replace(/<h1 id="seo-h1-fallback"[\s\S]*?<\/h1>\s*/, '');
+    } else {
+      html = html.replace('<!-- SEO_PRERENDER_CONTENT -->', '');
+    }
     html = setCanonical(html, canonical);
 
     const outDir = route === '/' ? distDir : path.join(distDir, route.replace(/^\//, ''));
     fs.mkdirSync(outDir, { recursive: true });
     const outPath = route === '/' ? path.join(outDir, 'index.html') : path.join(outDir, 'index.html');
     fs.writeFileSync(outPath, html, 'utf8');
-    console.log('Prerender head:', route, '->', outPath);
+    console.log(`Prerender${product ? ' product' : ' head'}:`, route, '->', outPath);
   }
 }
 

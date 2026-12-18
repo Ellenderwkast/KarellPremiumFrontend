@@ -25,12 +25,20 @@ export const useCartStore = create(
             ? Math.max(2, Number(options.promotionPackageQuantity) || 2)
             : 1;
           if (promotionId && quantity % promotionPackageQuantity !== 0) return state;
+          if (promotionId && (
+            quantity !== promotionPackageQuantity ||
+            state.items.some(item => String(item.promotionId || '') === promotionId)
+          )) return state;
           const colorSelections = Array.isArray(options.colorSelections)
             ? options.colorSelections
                 .map(selection => ({
                   name: String(selection?.name || '').trim(),
                   hex: String(selection?.hex || '').trim(),
-                  quantity: Math.max(1, Number(selection?.quantity) || 1)
+                  quantity: Math.max(1, Number(selection?.quantity) || 1),
+                  size: String(selection?.size || '').trim() || null,
+                  image: typeof selection?.image === 'string'
+                    ? getStaticUrl(selection.image)
+                    : null
                 }))
                 .filter(selection => selection.name)
             : null;
@@ -39,7 +47,9 @@ export const useCartStore = create(
               counts.set(selection.name, (counts.get(selection.name) || 0) + selection.quantity);
               return counts;
             }, new Map());
-            const selectionKey = colorSelections.map(selection => selection.name).join('>');
+            const selectionKey = colorSelections
+              .map(selection => `${selection.name}::${selection.size || ''}`)
+              .join('>');
             const productKey = `${product.id}::colors:${selectionKey}`;
             const key = `promotion:${promotionId}::${productKey}`;
             const existingItem = state.items.find(item => item.key === key);
@@ -64,8 +74,29 @@ export const useCartStore = create(
             const requestedQuantity = existingItem
               ? existingItem.quantity + quantity
               : quantity;
+            if (existingItem && maxAllowed < existingItem.quantity) return state;
             const cappedQuantity = Math.min(requestedQuantity, maxAllowed);
             if (cappedQuantity <= 0) return state;
+            const acceptedPackages = Math.max(
+              0,
+              Math.floor((cappedQuantity - (existingItem?.quantity || 0)) / promotionPackageQuantity)
+            );
+            const nextColorSelections = (existingItem?.colorSelections || [])
+              .map(selection => ({ ...selection }));
+            colorSelections.forEach(selection => {
+              const addedQuantity = selection.quantity * acceptedPackages;
+              if (!addedQuantity) return;
+              const matchingSelection = nextColorSelections.find(item =>
+                item.name === selection.name &&
+                item.hex === selection.hex &&
+                item.size === selection.size
+              );
+              if (matchingSelection) {
+                matchingSelection.quantity += addedQuantity;
+              } else {
+                nextColorSelections.push({ ...selection, quantity: addedQuantity });
+              }
+            });
             const primaryVariant = selectedVariants[0];
             const primaryImage = getStaticUrl(
               Array.isArray(primaryVariant?.images)
@@ -85,7 +116,7 @@ export const useCartStore = create(
               image: primaryImage,
               color: primaryVariant?.name || null,
               colorHex: primaryVariant?.hex || null,
-              colorSelections,
+              colorSelections: nextColorSelections,
               size,
               stock: Number(product.stock ?? 0),
               quantity: cappedQuantity,
@@ -93,7 +124,9 @@ export const useCartStore = create(
             };
             return {
               items: existingItem
-                ? state.items.map(item => item.key === key ? { ...item, quantity: cappedQuantity } : item)
+                ? state.items.map(item => item.key === key
+                  ? { ...item, quantity: cappedQuantity, colorSelections: nextColorSelections }
+                  : item)
                 : [...state.items, nextItem]
             };
           }
@@ -210,6 +243,7 @@ export const useCartStore = create(
         set(state => {
           const targetItem = state.items.find(item => item.key === key);
           if (!targetItem) return state;
+          if (targetItem.promotionId) return state;
           if (Array.isArray(targetItem.colorSelections) && targetItem.colorSelections.length > 0) {
             const packageQuantity = Number(targetItem.promotionPackageQuantity) || 1;
             const variants = Array.isArray(targetItem.attributes?.colorVariants)
@@ -283,7 +317,7 @@ export const useCartStore = create(
     }),
     {
       name: 'cart-storage',
-      version: 2,
+      version: 3,
       migrate: (persistedState, version) => {
         const state = persistedState && typeof persistedState === 'object' ? persistedState : { items: [] };
         const items = Array.isArray(state.items) ? state.items : [];
@@ -312,7 +346,41 @@ export const useCartStore = create(
           return { ...it, price, image };
         });
 
-        return { ...state, items: migratedItems };
+        const normalizedItems = migratedItems.map(item => {
+          if (!item.promotionId) return item;
+          const packageQuantity = Math.max(2, Number(item.promotionPackageQuantity) || 2);
+          const selections = Array.isArray(item.colorSelections) ? item.colorSelections : [];
+          const selectionQuantities = selections.map(selection => Math.max(1, Number(selection.quantity) || 1));
+          const selectionTotal = selectionQuantities.reduce((total, quantity) => total + quantity, 0);
+
+          if (selectionTotal === 0 || selections.length === 0) {
+            return { ...item, promotionPackageQuantity: packageQuantity, quantity: packageQuantity };
+          }
+
+          const allocations = selectionQuantities.map(quantity =>
+            (quantity * packageQuantity) / selectionTotal
+          );
+          const normalizedQuantities = allocations.map(Math.floor);
+          let remaining = packageQuantity - normalizedQuantities.reduce((total, quantity) => total + quantity, 0);
+          const remainderOrder = allocations
+            .map((quantity, index) => ({ index, fraction: quantity - normalizedQuantities[index] }))
+            .sort((left, right) => right.fraction - left.fraction);
+          for (let index = 0; index < remaining; index += 1) {
+            normalizedQuantities[remainderOrder[index].index] += 1;
+          }
+
+          const colorSelections = selections
+            .map((selection, index) => ({ ...selection, quantity: normalizedQuantities[index] }))
+            .filter(selection => selection.quantity > 0);
+          return {
+            ...item,
+            promotionPackageQuantity: packageQuantity,
+            quantity: packageQuantity,
+            colorSelections
+          };
+        });
+
+        return { ...state, items: normalizedItems };
       }
     }
   )

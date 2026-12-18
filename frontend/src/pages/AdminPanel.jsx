@@ -210,6 +210,7 @@ export default function AdminPanel() {
     title: '',
     description: '',
     price: '',
+    compareAtPrice: '',
     acquisitionCost: '',
     stock: '',
     sku: '',
@@ -572,7 +573,7 @@ export default function AdminPanel() {
   };
   const handleNewProduct = () => { 
     // reset form data for a new product
-    setFormData({ title: '', description: '', price: '', acquisitionCost: '', stock: '', sku: '', category: '', sizes: '', coordinadoraType: '', weight: '', declaredValue: '', length: '', width: '', height: '' });
+    setFormData({ title: '', description: '', price: '', compareAtPrice: '', acquisitionCost: '', stock: '', sku: '', category: '', sizes: '', coordinadoraType: '', weight: '', declaredValue: '', length: '', width: '', height: '' });
     setColorVariants([]);
     setImagePreview(null);
     setAdditionalImageFiles([null, null]);
@@ -590,6 +591,17 @@ export default function AdminPanel() {
 
   const handleSaveProduct = async (e) => {
     e?.preventDefault?.();
+    if (
+      formData.compareAtPrice !== '' &&
+      Number(formData.compareAtPrice) <= Number(formData.price)
+    ) {
+      setSaveAlert({
+        type: 'error',
+        message: 'El precio anterior debe ser mayor que el precio actual.'
+      });
+      return;
+    }
+
     try {
       // construir attributes a partir del producto existente y los campos del formulario
       const baseAttrs = (editingProduct && editingProduct.attributes) ? { ...editingProduct.attributes } : {};
@@ -698,6 +710,7 @@ export default function AdminPanel() {
         title: formData.title,
         description: formData.description,
         price: formData.price,
+        compareAtPrice: formData.compareAtPrice === '' ? null : formData.compareAtPrice,
         acquisitionCost: formData.acquisitionCost === '' ? null : formData.acquisitionCost,
         stock: formData.stock,
         sku: formData.sku,
@@ -729,7 +742,13 @@ export default function AdminPanel() {
   };
   const handleFormChange = (e) => {
     const { name, value, type, checked } = e.target || {};
-    setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
+    setFormData(prev => {
+      const next = { ...prev, [name]: type === 'checkbox' ? checked : value };
+      if (name === 'price' && next.compareAtPrice !== '' && Number(next.compareAtPrice) <= Number(value)) {
+        next.compareAtPrice = '';
+      }
+      return next;
+    });
   };
 
   const handleImageChange = (e) => {
@@ -857,6 +876,7 @@ export default function AdminPanel() {
         title: p?.title || '',
         description: p?.description || '',
         price: p?.price || '',
+        compareAtPrice: Number(p?.compareAtPrice) > Number(p?.price) ? p.compareAtPrice : '',
         acquisitionCost: p?.acquisitionCost ?? '',
         stock: p?.stock || '',
         sku: p?.sku || '',
@@ -2490,8 +2510,21 @@ export default function AdminPanel() {
                         {/* Sección: Datos básicos */}
                         <div className="mui-section-title">Datos Básicos</div>
                         <Grid container spacing={2} className="mui-form-row">
-                          <Grid item xs={12} sm={8}>
+                          <Grid item xs={12} sm={7}>
                             <TextField label="Título" name="title" value={formData.title} onChange={handleFormChange} required fullWidth variant="outlined" />
+                          </Grid>
+                          <Grid item xs={12} sm={5}>
+                            <TextField
+                              label="Precio anterior real ($ COP)"
+                              name="compareAtPrice"
+                              type="number"
+                              value={formData.compareAtPrice}
+                              onChange={handleFormChange}
+                              fullWidth
+                              variant="outlined"
+                              inputProps={{ min: 0, step: 0.01 }}
+                              helperText="Opcional. Registra aquí solo un precio regular que sí se haya ofrecido y sea mayor al actual."
+                            />
                           </Grid>
                         </Grid>
                         <Grid container spacing={2} className="mui-form-row">
@@ -2556,7 +2589,7 @@ export default function AdminPanel() {
                         <div className="mui-section-title">Precio, costo y stock</div>
                         <Grid container spacing={2} className="mui-form-row">
                           <Grid item xs={12} sm={4}>
-                            <TextField label="Precio ($ COP)" name="price" type="number" value={formData.price} onChange={handleFormChange} required fullWidth variant="outlined" inputProps={{ min: 0, step: 0.01 }} helperText="Al reducir el precio, se guardará el precio actual como referencia anterior." />
+                            <TextField label="Precio actual ($ COP)" name="price" type="number" value={formData.price} onChange={handleFormChange} required fullWidth variant="outlined" inputProps={{ min: 0, step: 0.01 }} />
                           </Grid>
                           <Grid item xs={12} sm={4}>
                             <TextField
@@ -2674,9 +2707,6 @@ export default function AdminPanel() {
                                   style={{ width: 40, height: 40, border: 'none', background: 'none', cursor: 'pointer', borderRadius: 6 }}
                                 />
                               </Grid>
-                              <Grid item xs={6} sm={2}>
-                                <TextField label="#HEX" value={variant.hex} onChange={e => updateColorVariant(index, 'hex', e.target.value)} fullWidth />
-                              </Grid>
                             </Grid>
                             <Grid container spacing={2} className="mui-form-row mui-variant-description-row">
                               <Grid item xs={12}>
@@ -2694,6 +2724,9 @@ export default function AdminPanel() {
                               </Grid>
                             </Grid>
                             <Grid container spacing={2} className="mui-form-row">
+                              <Grid item xs={6} sm={2}>
+                                <TextField label="#HEX" value={variant.hex} onChange={e => updateColorVariant(index, 'hex', e.target.value)} fullWidth />
+                              </Grid>
                               <Grid item xs={6} sm={4}>
                                 <TextField label="Stock disponible" type="number" value={variant.stock} onChange={e => updateColorVariant(index, 'stock', parseInt(e.target.value) || 0)} fullWidth inputProps={{ min: 0, step: 1 }} />
                               </Grid>

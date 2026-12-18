@@ -63,6 +63,58 @@ body {
   flex-direction: column;
 }
 
+.seo-prerender {
+  width: calc(100% - 2rem);
+  max-width: 72rem;
+  margin: 2rem auto;
+  padding: 1.5rem;
+  border: 1px solid var(--gray-200);
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.seo-prerender-product {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+}
+
+.seo-prerender-product img {
+  display: block;
+  width: 100%;
+  max-height: 32rem;
+  object-fit: contain;
+}
+
+.seo-prerender-product h1 {
+  margin-bottom: 0.75rem;
+}
+
+.seo-prerender-product a {
+  display: inline-flex;
+  margin-top: 0.5rem;
+  padding: 0.65rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--primary-color);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 700px) {
+  .seo-prerender {
+    width: calc(100% - 1rem);
+    margin: 0.5rem auto;
+    padding: 1rem;
+  }
+
+  .seo-prerender-product {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+}
+
 /* Tipografía */
 h1,
 h2,

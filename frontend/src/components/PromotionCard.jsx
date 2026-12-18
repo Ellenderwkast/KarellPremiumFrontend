@@ -7,16 +7,45 @@ import { getVariantImageSources } from '../utils/productImagePresentation';
 
 function PromotionCard({ promotion }) {
   const { addItem } = useCartStore();
+  const alreadyInCart = useCartStore(state =>
+    state.items.some(item => String(item.promotionId || '') === String(promotion.id))
+  );
   const product = promotion.product;
   const variants = Array.isArray(product?.attributes?.colorVariants) ? product.attributes.colorVariants : [];
-  const bundleQuantity = Number(promotion.bundleQuantity);
+  const bundleQuantity = Math.max(1, Math.trunc(Number(promotion.bundleQuantity) || 1));
   const availableVariants = variants.filter(variant => Number(variant.stock) > 0);
-  const [selectedVariants, setSelectedVariants] = useState([]);
+  const [selectedVariants, setSelectedVariants] = useState(() => {
+    const selections = [];
+    const counts = new Map();
+    let cursor = 0;
+
+    while (selections.length < bundleQuantity && availableVariants.length > 0) {
+      let candidateIndex = -1;
+      for (let offset = 0; offset < availableVariants.length; offset += 1) {
+        const index = (cursor + offset) % availableVariants.length;
+        const variant = availableVariants[index];
+        if ((counts.get(variant.name) || 0) < Number(variant.stock)) {
+          candidateIndex = index;
+          break;
+        }
+      }
+
+      if (candidateIndex < 0) break;
+      const variant = availableVariants[candidateIndex];
+      selections.push({
+        ...variant,
+        size: getProductSizes(product, variant)[0] || ''
+      });
+      counts.set(variant.name, (counts.get(variant.name) || 0) + 1);
+      cursor = (candidateIndex + 1) % availableVariants.length;
+    }
+
+    return selections;
+  });
   const [variantToAdd, setVariantToAdd] = useState('');
   const selectedVariant = selectedVariants[0] || null;
-  const sizeVariant = selectedVariant || availableVariants[0] || null;
-  const sizes = getProductSizes(product, sizeVariant);
-  const [selectedSize, setSelectedSize] = useState(sizes[0] || '');
+  const globalSizes = variants.length === 0 ? getProductSizes(product) : [];
+  const [selectedSize, setSelectedSize] = useState(globalSizes[0] || '');
   const promotionPrice = Number(promotion.promotionPrice);
   const selectionCounts = selectedVariants.reduce((counts, variant) => {
     if (variant?.name) counts.set(variant.name, (counts.get(variant.name) || 0) + 1);
@@ -26,16 +55,25 @@ function PromotionCard({ promotion }) {
     ? selectedVariants.length === bundleQuantity && selectedVariants.every(variant =>
         Number(variant.stock) >= (selectionCounts.get(variant.name) || 1))
     : Number(product?.stock) >= bundleQuantity;
+  const missingVariantSize = selectedVariants.some(variant =>
+    getProductSizes(product, variant).length > 0 && !variant.size);
   const listPrice = Number(product?.price) * bundleQuantity;
   const galleryVariants = selectedVariants.length > 0
     ? selectedVariants.slice(0, 3)
-    : [sizeVariant];
-  const promotionImages = galleryVariants.map(variant => {
-    const images = getVariantImageSources(product, variant)
-      .map(image => getStaticUrl(typeof image === 'string' ? image : ''))
+    : [availableVariants[0] || null];
+  const getVariantSelectionImage = (variant, index) => {
+    const imageSources = getVariantImageSources(product, variant)
+      .map(image => getStaticUrl(image))
       .filter(Boolean);
-    return images[0] || getStaticUrl('/images/logo.webp');
-  });
+    const colorImageIndex = selectedVariants
+      .slice(0, index)
+      .filter(selected => selected?.name === variant?.name)
+      .length;
+    return imageSources[colorImageIndex % Math.max(1, imageSources.length)] ||
+      imageSources[0] ||
+      getStaticUrl('/images/logo.webp');
+  };
+  const promotionImages = galleryVariants.map(getVariantSelectionImage);
 
   const addSelectedVariant = () => {
     const variant = variants.find(item => item.name === variantToAdd);
@@ -43,37 +81,41 @@ function PromotionCard({ promotion }) {
     const selectedCount = selectedVariants.filter(item => item.name === variant.name).length;
     if (selectedCount >= Number(variant.stock)) return;
 
-    const nextVariants = [...selectedVariants, variant];
-    setSelectedVariants(nextVariants);
+    setSelectedVariants(current => [
+      ...current,
+      { ...variant, size: getProductSizes(product, variant)[0] || '' }
+    ]);
     setVariantToAdd('');
-    if (nextVariants.length === 1) {
-      setSelectedSize(getProductSizes(product, variant)[0] || '');
-    }
   };
 
   const removeSelectedVariant = index => {
-    const nextVariants = selectedVariants.filter((_, variantIndex) => variantIndex !== index);
-    setSelectedVariants(nextVariants);
-    if (index === 0) {
-      setSelectedSize(getProductSizes(product, nextVariants[0] || availableVariants[0] || null)[0] || '');
-    }
+    setSelectedVariants(current => current.filter((_, variantIndex) => variantIndex !== index));
+  };
+
+  const updateVariantSize = (index, size) => {
+    setSelectedVariants(current => current.map((variant, variantIndex) =>
+      variantIndex === index ? { ...variant, size } : variant
+    ));
   };
 
   const addPromotion = () => {
-    if (variants.length > 0 && selectedVariants.length !== bundleQuantity) return;
-    if (sizes.length > 0 && !selectedSize) return;
+    if (alreadyInCart) return;
+    if (variants.length > 0 && (selectedVariants.length !== bundleQuantity || missingVariantSize)) return;
+    if (globalSizes.length > 0 && !selectedSize) return;
 
-    const colorSelections = selectedVariants.map(variant => ({
+    const colorSelections = selectedVariants.map((variant, index) => ({
       name: variant.name,
       hex: variant.hex,
-      quantity: 1
+      quantity: 1,
+      size: variant.size || null,
+      image: getVariantSelectionImage(variant, index)
     }));
     addItem(product, {
       quantity: bundleQuantity,
       color: selectedVariants[0]?.name || null,
       colorHex: selectedVariants[0]?.hex || null,
       colorSelections: colorSelections.length ? colorSelections : null,
-      size: selectedSize || null,
+      size: variants.length === 0 ? selectedSize || null : null,
       promotionId: promotion.id,
       promotionTitle: promotion.title,
       promotionPackageQuantity: bundleQuantity,
@@ -81,6 +123,10 @@ function PromotionCard({ promotion }) {
       unitPrice: promotionPrice / bundleQuantity
     });
   };
+
+  const missingColors = variants.length > 0 && selectedVariants.length < bundleQuantity;
+  const missingGlobalSize = globalSizes.length > 0 && !selectedSize;
+  const canAddPromotion = stockAvailable && !missingVariantSize && !missingGlobalSize;
 
   return (
     <article className="promotion-card">
@@ -136,31 +182,50 @@ function PromotionCard({ promotion }) {
               </button>
             </div>
             {selectedVariants.length > 0 && (
-              <ul className="promotion-card-selected-colors" aria-label="Colores del paquete">
-                {selectedVariants.map((variant, index) => (
-                  <li key={`${variant.name}-${index}`}>
-                    <span className="promotion-card-color-dot" style={{ backgroundColor: variant.hex || '#cbd5e1' }} />
-                    <span>{variant.name}</span>
-                    <button
-                      type="button"
-                      onClick={() => removeSelectedVariant(index)}
-                      aria-label={`Quitar color ${variant.name}`}
-                      title={`Quitar ${variant.name}`}
+              <ul className="promotion-card-selected-colors" aria-label="Variantes del paquete">
+                {selectedVariants.map((variant, index) => {
+                  const variantSizes = getProductSizes(product, variant);
+                  return (
+                    <li
+                      key={`${variant.name}-${index}`}
+                      className={variantSizes.length > 0 ? 'has-size' : ''}
                     >
-                      <X size={13} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
+                      <span className="promotion-card-color-name">
+                        <span className="promotion-card-color-dot" style={{ backgroundColor: variant.hex || '#cbd5e1' }} />
+                        <span>{variant.name}</span>
+                      </span>
+                      {variantSizes.length > 0 && (
+                        <select
+                          className="promotion-card-unit-size"
+                          value={variant.size || ''}
+                          onChange={event => updateVariantSize(index, event.target.value)}
+                          aria-label={`Talla de la unidad ${index + 1}, color ${variant.name}`}
+                        >
+                          <option value="">Talla</option>
+                          {variantSizes.map(size => <option key={size} value={size}>{size}</option>)}
+                        </select>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removeSelectedVariant(index)}
+                        aria-label={`Quitar color ${variant.name}`}
+                        title={`Quitar ${variant.name}`}
+                      >
+                        <X size={13} aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
         )}
-        {sizes.length > 0 && (
+        {globalSizes.length > 0 && (
           <label className="promotion-card-field">
-            Talla del paquete
+            Talla
             <select value={selectedSize} onChange={event => setSelectedSize(event.target.value)} required>
               <option value="">Selecciona una talla</option>
-              {sizes.map(size => <option key={size} value={size}>{size}</option>)}
+              {globalSizes.map(size => <option key={size} value={size}>{size}</option>)}
             </select>
           </label>
         )}
@@ -177,14 +242,18 @@ function PromotionCard({ promotion }) {
           type="button"
           className="promotion-card-add"
           onClick={addPromotion}
-          disabled={!stockAvailable || (sizes.length > 0 && !selectedSize)}
+          disabled={!canAddPromotion || alreadyInCart}
         >
           <ShoppingCart size={16} />
-          {variants.length > 0 && selectedVariants.length < bundleQuantity
+          {alreadyInCart
+            ? 'Paquete en el carrito'
+            : missingColors
             ? `Selecciona ${bundleQuantity - selectedVariants.length} color${bundleQuantity - selectedVariants.length === 1 ? '' : 'es'}`
-            : !stockAvailable
-              ? 'Sin stock suficiente'
-              : 'Agregar paquete'}
+            : missingVariantSize || missingGlobalSize
+              ? 'Selecciona la talla'
+              : !stockAvailable
+                ? 'Sin stock suficiente'
+                : 'Agregar paquete'}
         </button>
       </div>
     </article>

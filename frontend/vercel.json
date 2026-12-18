@@ -2,6 +2,7 @@
   "routes": [
     { "src": "/sitemap.xml", "dest": "https://karellpremiumbackend-production.up.railway.app/sitemap.xml" },
     { "handle": "filesystem" },
+    { "src": "^/products/([^/]+)/?$", "dest": "/404.html", "status": 404 },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
 }

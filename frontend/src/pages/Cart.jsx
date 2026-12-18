@@ -2,8 +2,31 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCartStore } from '../store/cartStore';
 import OptimizedImage from '../components/OptimizedImage';
+import {
+  formatCartVariantSelection,
+  getCartItemImages,
+  getCartItemVariantSelections
+} from '../utils/cartItemPresentation';
 import '../styles/cart.css';
 import SEO from '../components/SEO';
+
+function CartVariantDetails({ item }) {
+  const variants = getCartItemVariantSelections(item);
+  if (variants.length === 0) return null;
+
+  return (
+    <div className="cart-item-variants">
+      {variants.map((variant, index) => (
+        <span className="cart-item-variant" key={`${variant.name}-${variant.size || ''}-${index}`}>
+          {variant.hex && (
+            <span className="cart-item-variant-dot" style={{ backgroundColor: variant.hex }} aria-hidden="true" />
+          )}
+          {formatCartVariantSelection(variant)}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 function Cart() {
   const navigate = useNavigate();
@@ -47,63 +70,93 @@ function Cart() {
 
         <div className="cart-content">
           <div className="cart-items">
-            {items.map(item => (
-              <div key={item.key} className="cart-item">
-                <OptimizedImage 
-                  src={item.image || 'https://via.placeholder.com/100'} 
-                  alt={item.title}
-                  className="cart-item-image"
-                  width="100"
-                  height="100"
-                  objectFit="cover"
-                />
-                <div className="item-info">
-                  <h3>{item.title}</h3>
-                  {item.promotionId && (
-                    <p className="cart-promotion-label">
-                      {item.promotionTitle} · paquete de {item.promotionPackageQuantity}
-                    </p>
-                  )}
-                  {item.color && (
-                    <p className="item-color">
-                      Color:
-                      <span className="color-indicator">
-                        <span className="color-dot" style={{ backgroundColor: item.colorHex || '#ccc' }}></span>
-                        <strong>{item.color}</strong>
-                      </span>
-                    </p>
-                  )}
-                  {Array.isArray(item.colorSelections) && item.colorSelections.length > 0 && (
-                    <p className="item-colors">
-                      Colores: <strong>{item.colorSelections.map(selection => selection.name).join(', ')}</strong>
-                    </p>
-                  )}
-                  {item.size && <p className="item-size">Talla: <strong>{item.size}</strong></p>}
-                  <p className="item-price">${Number(item.price).toLocaleString('es-CO', { maximumFractionDigits: 0 })}</p>
-                </div>
-                <div className="cart-item-actions">
-                  <div className="item-quantity">
-                    <button
-                      onClick={() => updateQuantity(item.key, Math.max(item.promotionPackageQuantity || 1, item.quantity - (item.promotionPackageQuantity || 1)))}
-                      disabled={item.quantity <= (item.promotionPackageQuantity || 1)}
+            {items.map(item => {
+              const promotionImages = getCartItemImages(item);
+              const itemTotal = item.price * item.quantity;
+              return (
+                <div key={item.key} className="cart-item">
+                  {item.promotionId && promotionImages.length > 1 ? (
+                    <div
+                      className="cart-item-promotion-gallery"
+                      data-count={promotionImages.length}
+                      aria-label={`Imágenes de las ${item.promotionPackageQuantity} unidades del paquete`}
                     >
-                      -
-                    </button>
-                    <input
-                      type="number"
-                      value={item.promotionId ? Math.floor(item.quantity / item.promotionPackageQuantity) : item.quantity}
-                      onChange={e => updateQuantity(item.key, (parseInt(e.target.value) || 1) * (item.promotionPackageQuantity || 1))}
-                      min="1"
+                      {promotionImages.map((src, index) => (
+                        <OptimizedImage
+                          key={`${src}-${index}`}
+                          src={src}
+                          alt={`${item.title}, unidad ${index + 1} del paquete`}
+                          className="cart-item-image"
+                          width="100"
+                          height="100"
+                          objectFit="contain"
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <OptimizedImage
+                      src={item.image || 'https://via.placeholder.com/100'}
+                      alt={item.title}
+                      className="cart-item-image"
+                      width="100"
+                      height="100"
+                      objectFit="cover"
                     />
-                    <button onClick={() => updateQuantity(item.key, item.quantity + (item.promotionPackageQuantity || 1))}>+</button>
+                  )}
+                  <div className="item-info">
+                    <h3>{item.title}</h3>
+                    {item.promotionId && (
+                      <p className="cart-promotion-label">
+                        {item.promotionTitle}
+                      </p>
+                    )}
+                    <CartVariantDetails item={item} />
+                    {!item.promotionId && (
+                      <p className="item-price">
+                        Precio unitario: ${Number(item.price).toLocaleString('es-CO', { maximumFractionDigits: 0 })}
+                      </p>
+                    )}
                   </div>
-                  <button onClick={() => removeItem(item.key)} className="btn btn-danger btn-sm">
-                    Eliminar
-                  </button>
+                  <div className="cart-item-actions">
+                    {item.promotionId ? (
+                      <span className="cart-fixed-quantity">
+                        Paquete fijo · {item.promotionPackageQuantity} unidades
+                      </span>
+                    ) : (
+                      <div className="item-quantity">
+                        <button
+                          onClick={() => updateQuantity(item.key, Math.max(1, item.quantity - 1))}
+                          disabled={item.quantity <= 1}
+                          aria-label={`Disminuir cantidad de ${item.title}`}
+                        >
+                          -
+                        </button>
+                        <input
+                          type="number"
+                          value={item.quantity}
+                          onChange={e => updateQuantity(item.key, parseInt(e.target.value) || 1)}
+                          min="1"
+                          aria-label={`Cantidad de ${item.title}`}
+                        />
+                        <button
+                          onClick={() => updateQuantity(item.key, item.quantity + 1)}
+                          aria-label={`Aumentar cantidad de ${item.title}`}
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+                    <button onClick={() => removeItem(item.key)} className="btn btn-danger btn-sm">
+                      Eliminar
+                    </button>
+                  </div>
+                  <div className="item-total">
+                    {item.promotionId && <small>Precio del paquete</small>}
+                    <strong>${itemTotal.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</strong>
+                  </div>
                 </div>
-                <div className="item-total">${(item.price * item.quantity).toLocaleString('es-CO', { maximumFractionDigits: 0 })}</div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="cart-summary">
@@ -115,30 +168,18 @@ function Cart() {
                     <span className="summary-item-name">
                       {item.title}
                       {item.promotionId && <small className="cart-promotion-summary"> · {item.promotionTitle}</small>}
-                      {item.color && (
-                        <span className="summary-color-badge">
-                          <span
-                            className="color-dot"
-                            style={{
-                              display: 'inline-block',
-                              width: '12px',
-                              height: '12px',
-                              borderRadius: '50%',
-                              backgroundColor: item.colorHex || '#ccc',
-                              marginLeft: '6px',
-                              marginRight: '4px',
-                              verticalAlign: 'middle',
-                              border: '1px solid #ddd'
-                            }}
-                          ></span>
-                          {item.color}
-                        </span>
-                      )}
-                      {item.size && <span className="summary-size-badge"> · Talla {item.size}</span>}
                     </span>
-                    <span className="summary-item-qty">x{item.quantity}</span>
+                    <CartVariantDetails item={item} />
+                    <span className="summary-item-qty">
+                      {item.promotionId
+                        ? `${item.promotionPackageQuantity} unidades · cantidad fija`
+                        : `Cantidad: ${item.quantity}`}
+                    </span>
                   </div>
-                  <span className="summary-item-price">${(item.price * item.quantity).toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
+                  <span className="summary-item-price">
+                    {item.promotionId && <small>Paquete</small>}
+                    ${(item.price * item.quantity).toLocaleString('es-CO', { maximumFractionDigits: 0 })}
+                  </span>
                 </div>
               ))}
             </div>

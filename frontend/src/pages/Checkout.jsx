@@ -41,12 +41,17 @@ function SelectField({ label, id, name, value, onChange, error, options, ...prop
 }
 import { useNavigate } from 'react-router-dom';
 import { useCartStore } from '../store/cartStore';
+import { useAuthStore } from '../store/authStore';
 import { authService, orderService, paymentService, productService, shippingService, API_URL } from '../services/api';
 import '../styles/checkout.css';
 import { IconCart, IconBox, IconCard } from '../components/CheckoutIcons';
 import { UserRound } from 'lucide-react';
 import { departments, citiesByDepartment } from '../data/colombiaCities';
 import SEO from '../components/SEO';
+import {
+  formatCartVariantSelection,
+  getCartItemVariantSelections
+} from '../utils/cartItemPresentation';
 
 // Mapa de códigos DANE por ciudad y departamento basado en datos locales
 // Se usa `ciudadesDaneFull.json` como fuente de verdad en el frontend.
@@ -128,7 +133,53 @@ function getDaneCode(city, department) {
   }
   return codigo;
 }
-import { useAuthStore } from '../store/authStore';
+
+function CheckoutVariantDetails({ item }) {
+  const variants = getCartItemVariantSelections(item);
+  if (variants.length === 0) return null;
+
+  return (
+    <div className="order-item-variants">
+      {variants.map((variant, index) => (
+        <span className="order-item-variant" key={`${variant.name}-${variant.size || ''}-${index}`}>
+          {variant.hex && (
+            <span className="order-item-variant-dot" style={{ backgroundColor: variant.hex }} aria-hidden="true" />
+          )}
+          {formatCartVariantSelection(variant)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function CheckoutOrderItem({ item, formatCurrency }) {
+  const title = item.title || item.name;
+  const isPromotion = Boolean(item.promotionId);
+  const total = item.price * item.quantity;
+
+  return (
+    <div className="order-item">
+      <div className="order-item-details">
+        <span className="order-item-title">{title}</span>
+        {isPromotion && (
+          <span className="order-item-promotion">
+            {item.promotionTitle}
+          </span>
+        )}
+        <CheckoutVariantDetails item={item} />
+        <span className="order-item-quantity">
+          {isPromotion
+            ? `Paquete fijo · ${item.promotionPackageQuantity} unidades`
+            : `Cantidad: ${item.quantity}`}
+        </span>
+      </div>
+      <span className="order-item-total">
+        {isPromotion && <small>Total del paquete</small>}
+        ${formatCurrency(total)}
+      </span>
+    </div>
+  );
+}
 
 function Checkout() {
   // Estado para mostrar el modal de éxito
@@ -621,7 +672,14 @@ function Checkout() {
           quantity: item.quantity,
           color: item.color || null,
           colorHex: item.colorHex || null,
-          colorSelections: item.colorSelections || null,
+          colorSelections: Array.isArray(item.colorSelections)
+            ? item.colorSelections.map(selection => ({
+                name: selection.name,
+                hex: selection.hex,
+                quantity: selection.quantity,
+                size: selection.size || null
+              }))
+            : null,
           size: item.size || null,
           promotionId: item.promotionId || null
         })),
@@ -1058,31 +1116,11 @@ function Checkout() {
                   <h2>Resumen del pedido</h2>
                   <div className="order-items">
                     {items.map(item => (
-                      <div key={item.key || item._id} className="order-item">
-                        <span>
-                          {item.title || item.name} x {item.quantity}
-                          {item.color && (
-                            <span className="item-color-badge" style={{ marginLeft: '8px', fontSize: '13px' }}>
-                              <span
-                                className="color-dot"
-                                style={{
-                                  display: 'inline-block',
-                                  width: '10px',
-                                  height: '10px',
-                                  borderRadius: '50%',
-                                  backgroundColor: item.colorHex || '#ccc',
-                                  marginRight: '4px',
-                                  verticalAlign: 'middle',
-                                  border: '1px solid #ddd'
-                                }}
-                              ></span>
-                              {item.color}
-                            </span>
-                          )}
-                          {item.size && <span className="summary-size-badge"> · Talla {item.size}</span>}
-                        </span>
-                        <span>${formatCurrency(item.price * item.quantity)}</span>
-                      </div>
+                      <CheckoutOrderItem
+                        key={item.key || item._id}
+                        item={item}
+                        formatCurrency={formatCurrency}
+                      />
                     ))}
                   </div>
 
@@ -1171,31 +1209,11 @@ function Checkout() {
             <h2>Resumen del pedido</h2>
             <div className="order-items">
               {items.map(item => (
-                <div key={item.key || item._id} className="order-item">
-                  <span>
-                    {item.title || item.name} x {item.quantity}
-                    {item.color && (
-                      <span className="item-color-badge" style={{ marginLeft: '8px', fontSize: '13px' }}>
-                        <span
-                          className="color-dot"
-                          style={{
-                            display: 'inline-block',
-                            width: '10px',
-                            height: '10px',
-                            borderRadius: '50%',
-                            backgroundColor: item.colorHex || '#ccc',
-                            marginRight: '4px',
-                            verticalAlign: 'middle',
-                            border: '1px solid #ddd'
-                          }}
-                        ></span>
-                        {item.color}
-                      </span>
-                    )}
-                    {item.size && <span className="summary-size-badge"> · Talla {item.size}</span>}
-                  </span>
-                  <span>${formatCurrency(item.price * item.quantity)}</span>
-                </div>
+                <CheckoutOrderItem
+                  key={item.key || item._id}
+                  item={item}
+                  formatCurrency={formatCurrency}
+                />
               ))}
             </div>
 
