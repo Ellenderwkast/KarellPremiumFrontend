@@ -773,10 +773,32 @@
     gap: 0.35rem;
   }
 
-  .admin-label-choice-grid,
   .admin-label-template-cards {
     max-height: 360px;
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-label-choice-grid {
+    max-height: 360px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .admin-label-choice-card {
+    grid-template-columns: 18px minmax(0, 1fr) 30px;
+    gap: 0.4rem;
+    padding: 0.5rem;
+  }
+
+  .admin-label-choice-copy {
+    grid-column: 1 / -1;
+  }
+
+  .admin-label-choice-copy strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
   }
 
   .admin-label-template-backdrop {

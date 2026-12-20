@@ -27,6 +27,8 @@ import '../styles/productFormMui.css';
 import { Link, useLocation } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
   BadgePercent,
   BarChart3,
   Check,
@@ -938,6 +940,44 @@ export default function AdminPanel() {
   // Estados para evitar clicks dobles en acciones de producto
   const [togglingProductId, setTogglingProductId] = useState(null);
   const [deletingProductId, setDeletingProductId] = useState(null);
+  const [reorderingProductId, setReorderingProductId] = useState(null);
+
+  const handleMoveProduct = async (productId, direction) => {
+    if (reorderingProductId !== null) return;
+    const currentIndex = products.findIndex(product => Number(product.id) === Number(productId));
+    const targetIndex = currentIndex + direction;
+    if (currentIndex < 0 || targetIndex < 0 || targetIndex >= products.length) return;
+
+    const reorderedProducts = [...products];
+    [reorderedProducts[currentIndex], reorderedProducts[targetIndex]] = [
+      reorderedProducts[targetIndex],
+      reorderedProducts[currentIndex]
+    ];
+
+    try {
+      setReorderingProductId(productId);
+      const response = await productService.reorder(reorderedProducts.map(product => Number(product.id)));
+      const savedIds = response?.data?.productIds;
+      if (
+        !Array.isArray(savedIds) ||
+        savedIds.length !== reorderedProducts.length ||
+        savedIds.some((id, index) => Number(id) !== Number(reorderedProducts[index].id))
+      ) {
+        throw new Error('El servidor no confirmó el orden solicitado.');
+      }
+
+      const productsById = new Map(reorderedProducts.map(product => [Number(product.id), product]));
+      setProducts(savedIds.map((id, displayOrder) => ({
+        ...productsById.get(Number(id)),
+        displayOrder
+      })));
+    } catch (error) {
+      console.error('Error reordenando productos:', error);
+      alert(error?.response?.data?.message || error.message || 'No se pudo guardar el orden de los productos.');
+    } finally {
+      setReorderingProductId(null);
+    }
+  };
 
   const handleToggleProductHidden = async (product) => {
     if (!product || !product.id) return;
@@ -1555,6 +1595,7 @@ export default function AdminPanel() {
       daviplata: 'Daviplata',
       cash: 'Efectivo',
       cash_delivery: 'Contra entrega',
+      mercado_pago: 'Mercado Pago',
       bancolombia_transfer: 'Transferencia Bancolombia',
       corresponsales_bancolombia: 'Corresponsales Bancolombia',
       other: 'Otro'
@@ -2831,7 +2872,7 @@ export default function AdminPanel() {
                 )}
 
                 <div className="products-grid">
-                  {products.map(product => {
+                  {products.map((product, productIndex) => {
                     const placeholderSvg = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="200"%3E%3Crect fill="%23ddd" width="200" height="200"/%3E%3Ctext x="50%25" y="50%25" font-size="14" fill="%23999" text-anchor="middle" dy=".3em"%3ESin imagen%3C/text%3E%3C/svg%3E';
                     // Determinar primera imagen disponible: image > primera variante.images > gallery/images
                     let imagePath = product.attributes?.image;
@@ -2890,6 +2931,29 @@ export default function AdminPanel() {
                           <p className="stock">Stock: {product.stock}</p>
                           <p className="sku">SKU: {product.sku || 'N/A'}</p>
                           <div className="admin-actions admin-actions--product">
+                            <span className="product-order-position" aria-label={`Posición ${productIndex + 1}`}>
+                              {productIndex + 1}
+                            </span>
+                            <button
+                              type="button"
+                              className="action-icon"
+                              onClick={() => handleMoveProduct(product.id, -1)}
+                              title="Mover producto hacia arriba"
+                              aria-label={`Mover ${product.title} hacia arriba`}
+                              disabled={reorderingProductId !== null || productIndex === 0}
+                            >
+                              <ArrowUp aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className="action-icon"
+                              onClick={() => handleMoveProduct(product.id, 1)}
+                              title="Mover producto hacia abajo"
+                              aria-label={`Mover ${product.title} hacia abajo`}
+                              disabled={reorderingProductId !== null || productIndex === products.length - 1}
+                            >
+                              <ArrowDown aria-hidden="true" />
+                            </button>
                             <button
                               type="button"
                               className="action-icon"
@@ -3797,6 +3861,7 @@ export default function AdminPanel() {
                       <option value="corresponsales_bancolombia">Corresponsales Bancolombia</option>
                       <option value="cash">Efectivo</option>
                       <option value="cash_delivery">Contra entrega</option>
+                      <option value="mercado_pago">Mercado Pago</option>
                       <option value="other">Otro</option>
                     </select>
                   </div>
@@ -4071,7 +4136,7 @@ export default function AdminPanel() {
                       <option value="pending">Pendiente</option>
                     </select>
                   </div>
-                  <div className="form-group">
+                  <div className="form-group manual-order-date-field">
                     <label>Fecha de la venta *</label>
                     <input
                       className="admin-compact-date"
@@ -4082,7 +4147,7 @@ export default function AdminPanel() {
                       required
                     />
                   </div>
-                  <div className="form-group">
+                  <div className="form-group manual-order-customer-field">
                     <label>Cliente</label>
                     <input
                       type="text"
@@ -4128,9 +4193,6 @@ export default function AdminPanel() {
                       required
                       placeholder="Ej: 30000"
                     />
-                    <small className="manual-sale-pricing-note">
-                      Ingresa el precio final de los productos. Si aplicaste descuento, registra aquí el subtotal ya descontado.
-                    </small>
                   </div>
                   <div className="form-group">
                     <label>Método de pago</label>
@@ -4149,6 +4211,7 @@ export default function AdminPanel() {
                       <option value="corresponsales_bancolombia">Corresponsales Bancolombia</option>
                       <option value="cash">Efectivo</option>
                       <option value="cash_delivery">Contra entrega</option>
+                      <option value="mercado_pago">Mercado Pago</option>
                       <option value="other">Otro</option>
                     </select>
                   </div>
@@ -4324,7 +4387,7 @@ export default function AdminPanel() {
                   <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'flex-end' }}>
                     <button
                       type="button"
-                      className="btn-sm btn-role"
+                      className="btn-sm btn-role manual-order-add-item"
                       onClick={addManualItemRow}
                       disabled={creatingManualOrder}
                       title="Agregar producto"
@@ -4540,6 +4603,7 @@ export default function AdminPanel() {
                           wompi: 'Pago en línea (Wompi)',
                           card: 'Tarjeta',
                           cash: 'Efectivo',
+                          mercado_pago: 'Mercado Pago',
                           other: 'Otro'
                         };
                         return map[pm] || pm;

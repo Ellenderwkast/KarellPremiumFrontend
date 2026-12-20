@@ -1,19 +1,56 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgePercent, ChevronLeft, ChevronRight, Cpu, Headphones, Headset, ShieldCheck, Shirt, Truck, Watch } from 'lucide-react';
+import { BadgePercent, ChevronLeft, ChevronRight, Cpu, Headphones, Headset, Package, ShieldCheck, Shirt, Truck, Watch } from 'lucide-react';
 import ProductList from '../components/ProductList';
 import SearchBar from '../components/SearchBar';
 import SEO from '../components/SEO';
 import StructuredData from '../components/StructuredData';
 import OptimizedImage from '../components/OptimizedImage';
 import VariantCarousel from '../components/VariantCarousel';
-import { adminSettingsService, experienceCardService } from '../services/api';
+import { adminSettingsService, experienceCardService, getStaticUrl, productService } from '../services/api';
+import { getVariantImageSources } from '../utils/productImagePresentation';
+import { inferProductCategory } from '../utils/productCatalog';
 import '../styles/home.css';
 import '../styles/products.css';
 
+const EXPERIENCE_PRODUCT_CATEGORIES = [
+  {
+    key: 'audio',
+    title: 'Audio para acompañarte',
+    description: 'Encuentra audífonos para disfrutar tu música y tus momentos.',
+    imageAlt: 'Producto de audio disponible en Karell Premium'
+  },
+  {
+    key: 'smartwatches',
+    title: 'Tecnología en tu día',
+    description: 'Explora relojes inteligentes para acompañar tu rutina.',
+    imageAlt: 'Reloj inteligente disponible en Karell Premium'
+  },
+  {
+    key: 'tech-accessories',
+    title: 'Accesorios que facilitan',
+    description: 'Conoce accesorios prácticos para complementar tus dispositivos.',
+    imageAlt: 'Accesorio tecnológico disponible en Karell Premium'
+  },
+  {
+    key: 'fashion',
+    title: 'Estilo para cada ocasión',
+    description: 'Descubre prendas y diseños para expresar tu estilo.',
+    imageAlt: 'Prenda disponible en Karell Premium'
+  },
+  {
+    key: 'other',
+    title: 'Más para descubrir',
+    description: 'Explora otros productos seleccionados para ti.',
+    imageAlt: 'Producto disponible en Karell Premium'
+  }
+];
+
 function Home() {
   const [experienceCards, setExperienceCards] = useState([]);
+  const [catalogProducts, setCatalogProducts] = useState([]);
   const [backgroundMedia, setBackgroundMedia] = useState(null);
+  const [backgroundLoaded, setBackgroundLoaded] = useState(false);
   const categoriesTrackRef = useRef(null);
 
   const scrollCategories = direction => {
@@ -58,6 +95,23 @@ function Home() {
 
   useEffect(() => {
     let active = true;
+    productService.getAll()
+      .then(response => {
+        if (!Array.isArray(response.data)) {
+          throw new Error('La respuesta de productos para Vive la experiencia no es válida');
+        }
+        if (active) setCatalogProducts(response.data);
+      })
+      .catch(error => {
+        console.error('Error cargando productos para Vive la experiencia:', error);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     adminSettingsService.getHomepageBackground()
       .then(response => {
         const media = response.data;
@@ -72,6 +126,9 @@ function Home() {
       })
       .catch(error => {
         console.error('Error cargando el fondo personalizado de la página principal:', error);
+      })
+      .finally(() => {
+        if (active) setBackgroundLoaded(true);
       });
     return () => {
       active = false;
@@ -84,6 +141,30 @@ function Home() {
     itemListElement: [ { '@type': 'ListItem', position: 1, name: 'Inicio', item: window.location.origin } ]
   };
 
+  const runningExperienceCard = experienceCards.find(card => card.defaultKey === 'running');
+  const currentExperienceCards = [
+    ...(runningExperienceCard ? [runningExperienceCard] : []),
+    ...EXPERIENCE_PRODUCT_CATEGORIES.flatMap(category => {
+      const product = catalogProducts.find(item =>
+        inferProductCategory(item) === category.key &&
+        getVariantImageSources(item, item.attributes?.colorVariants?.[0] || null).length > 0
+      );
+      if (!product) return [];
+
+      const image = getVariantImageSources(product, product.attributes?.colorVariants?.[0] || null)[0];
+      return [{
+        id: `catalog-${category.key}`,
+        defaultKey: `catalog-${category.key}`,
+        title: category.title,
+        description: category.description,
+        imageUrl: getStaticUrl(typeof image === 'string' ? image.trim() : image),
+        imageAlt: `${category.imageAlt}: ${product.title || product.name}`,
+        imageFit: 'contain',
+        imagePosition: 'center'
+      }];
+    })
+  ];
+
   return (
     <div className="home">
       <SEO
@@ -94,7 +175,7 @@ function Home() {
       <StructuredData type="breadcrumb" data={breadcrumbData} />
       {backgroundMedia?.type === 'image' ? (
         <img className="image-bg" src={backgroundMedia.url} alt="" aria-hidden="true" />
-      ) : (
+      ) : backgroundMedia?.type === 'video' || backgroundLoaded ? (
         <video
           className="video-bg"
           src={backgroundMedia?.type === 'video' ? backgroundMedia.url : 'descubre/video22.mp4'}
@@ -104,7 +185,7 @@ function Home() {
           playsInline
           aria-hidden="true"
         />
-      )}
+      ) : null}
 
       <section className="hero">
         <div className="container">
@@ -135,7 +216,8 @@ function Home() {
               { key: 'audio', title: 'Audio y audífonos', Icon: Headphones, description: 'Sonido para cada momento' },
               { key: 'smartwatches', title: 'Relojes inteligentes', Icon: Watch, description: 'Tecnología a tu ritmo' },
               { key: 'tech-accessories', title: 'Accesorios tecnológicos', Icon: Cpu, description: 'Complementos prácticos' },
-              { key: 'fashion', title: 'Moda y ropa', Icon: Shirt, description: 'Estilo para tu día a día' }
+              { key: 'fashion', title: 'Moda y ropa', Icon: Shirt, description: 'Estilo para tu día a día' },
+              { key: 'other', title: 'Otros productos', Icon: Package, description: 'Más para descubrir' }
             ].map(({ key, title, Icon, description }) => (
               <Link className="store-category-card" to={`/products?category=${key}`} key={key}>
                 <span className="store-category-icon"><Icon size={22} aria-hidden="true" /></span>
@@ -160,14 +242,24 @@ function Home() {
 
       <VariantCarousel interval={4500} />
 
-      {experienceCards.length > 0 && (
+      {currentExperienceCards.length > 0 && (
         <section className="info-gallery">
           <div className="container">
             <h2>Vive la experiencia</h2>
             <div className="info-gallery-grid">
-              {experienceCards.map(card => (
+              {currentExperienceCards.map(card => (
                 <article className="gallery-item" key={card.id || card.defaultKey}>
                   <div className="gallery-image">
+                    {card.imageFit === 'contain' && (
+                      <img
+                        className="gallery-image-backdrop"
+                        src={card.imageUrl}
+                        alt=""
+                        aria-hidden="true"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
                     <OptimizedImage
                       src={card.imageUrl}
                       alt={card.imageAlt || card.title}

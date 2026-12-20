@@ -316,6 +316,7 @@ export const productService = {
   create: data => api.post('/products', data),
   update: (id, data) => api.put(`/products/${id}`, data),
   delete: id => api.delete(`/products/${id}`),
+  reorder: productIds => api.patch('/products/admin/reorder', { productIds }),
   adjustStock: (id, data) => api.patch(`/products/${id}/stock`, data)
   ,
   uploadImage: (formData, config = {}) => api.post('/products/upload-image', formData, config)

@@ -142,6 +142,14 @@ function ProductCard({ product }) {
           aria-label={`Ver producto ${product.title || product.name}`}
           className="product-image-link"
         >
+          <img
+            src={currentImage}
+            className="product-card-image-backdrop"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+          />
           <OptimizedImage 
             src={currentImage}
             alt={`Comprar ${product.title || product.name} en Karell Premium`}
@@ -273,9 +281,11 @@ function ProductCard({ product }) {
               <span className="product-unavailable-mobile">No disponible</span>
             </span>
           )}
-            <span className="product-stock">
-              {stockLabel}
-            </span>
+            {availableStock > 0 && (
+              <span className="product-stock is-available">
+                {stockLabel}
+              </span>
+            )}
         </div>
 
         <div className="product-controls">

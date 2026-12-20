@@ -197,6 +197,14 @@ export default function VariantCarousel({ interval = 8000 }) {
                       <div className="carousel-card" key={`${image}-${imageIndex}`}>
                         <Link to={productUrl} className="carousel-link">
                           <div className="carousel-image-wrap">
+                            <img
+                              className="carousel-image-backdrop"
+                              src={image}
+                              alt=""
+                              aria-hidden="true"
+                              loading="lazy"
+                              decoding="async"
+                            />
                             <OptimizedImage
                               src={image}
                               alt={`${slide.product.title || slide.product.name || 'Producto'}${slide.variant?.name ? ` - ${slide.variant.name}` : ''}, imagen ${imageIndex + 1}`}
