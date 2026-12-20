@@ -1749,9 +1749,9 @@ export default function AdminPanel() {
     const salesWeek = weekOrders.length;
     const salesMonth = monthOrders.length;
 
-    const salesTodayRevenue = todayOrders.reduce((sum, o) => sum + getOrderTotalRevenue(o), 0);
-    const salesWeekRevenue = weekOrders.reduce((sum, o) => sum + getOrderTotalRevenue(o), 0);
-    const salesMonthRevenue = monthOrders.reduce((sum, o) => sum + getOrderTotalRevenue(o), 0);
+    const salesTodayProductRevenue = todayOrders.reduce((sum, o) => sum + getOrderProductRevenue(o), 0);
+    const salesWeekProductRevenue = weekOrders.reduce((sum, o) => sum + getOrderProductRevenue(o), 0);
+    const salesMonthProductRevenue = monthOrders.reduce((sum, o) => sum + getOrderProductRevenue(o), 0);
 
     const ordersWithShipping = periodOrders => periodOrders.filter(order => getOrderShippingRevenue(order) > 0).length;
     const shippingToday = ordersWithShipping(todayOrders);
@@ -1843,9 +1843,9 @@ export default function AdminPanel() {
       salesToday,
       salesWeek,
       salesMonth,
-      salesTodayRevenue,
-      salesWeekRevenue,
-      salesMonthRevenue,
+      salesTodayProductRevenue,
+      salesWeekProductRevenue,
+      salesMonthProductRevenue,
       shippingToday,
       shippingWeek,
       shippingMonth,
@@ -2074,7 +2074,7 @@ export default function AdminPanel() {
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.salesToday}</div>
                       <div className="dash-kpi-meta">
-                        Total cobrado · incluye envío: ${Number(dashboard.salesTodayRevenue).toLocaleString('es-CO')}
+                        ${Number(dashboard.salesTodayProductRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -2087,7 +2087,7 @@ export default function AdminPanel() {
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.salesWeek}</div>
                       <div className="dash-kpi-meta">
-                        Total cobrado · incluye envío: ${Number(dashboard.salesWeekRevenue).toLocaleString('es-CO')}
+                        ${Number(dashboard.salesWeekProductRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -2100,7 +2100,7 @@ export default function AdminPanel() {
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.salesMonth}</div>
                       <div className="dash-kpi-meta">
-                        Total cobrado · incluye envío: ${Number(dashboard.salesMonthRevenue).toLocaleString('es-CO')}
+                        ${Number(dashboard.salesMonthProductRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -2128,7 +2128,7 @@ export default function AdminPanel() {
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.shippingToday}</div>
                       <div className="dash-kpi-meta">
-                        Envío cobrado · separado: ${Number(dashboard.shippingTodayRevenue).toLocaleString('es-CO')}
+                        ${Number(dashboard.shippingTodayRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -2141,7 +2141,7 @@ export default function AdminPanel() {
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.shippingWeek}</div>
                       <div className="dash-kpi-meta">
-                        Envío cobrado · separado: ${Number(dashboard.shippingWeekRevenue).toLocaleString('es-CO')}
+                        ${Number(dashboard.shippingWeekRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -2154,7 +2154,7 @@ export default function AdminPanel() {
                     <div className="dash-kpi-values">
                       <div className="dash-kpi-value">{dashboard.shippingMonth}</div>
                       <div className="dash-kpi-meta">
-                        Envío cobrado · separado: ${Number(dashboard.shippingMonthRevenue).toLocaleString('es-CO')}
+                        ${Number(dashboard.shippingMonthRevenue).toLocaleString('es-CO')}
                       </div>
                     </div>
                   </div>
@@ -2168,7 +2168,6 @@ export default function AdminPanel() {
                       <div className="dash-kpi-value">
                         ${Number(dashboard.shippingRevenue).toLocaleString('es-CO')}
                       </div>
-                      <div className="dash-kpi-meta">Envío separado del ingreso por productos</div>
                     </div>
                   </div>
                 </div>
