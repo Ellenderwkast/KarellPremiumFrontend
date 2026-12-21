@@ -7,48 +7,12 @@ import SEO from '../components/SEO';
 import StructuredData from '../components/StructuredData';
 import OptimizedImage from '../components/OptimizedImage';
 import VariantCarousel from '../components/VariantCarousel';
-import { adminSettingsService, experienceCardService, getStaticUrl, productService } from '../services/api';
-import { getVariantImageSources } from '../utils/productImagePresentation';
-import { inferProductCategory } from '../utils/productCatalog';
+import { adminSettingsService, experienceCardService, getStaticUrl } from '../services/api';
 import '../styles/home.css';
 import '../styles/products.css';
 
-const EXPERIENCE_PRODUCT_CATEGORIES = [
-  {
-    key: 'audio',
-    title: 'Audio para acompañarte',
-    description: 'Encuentra audífonos para disfrutar tu música y tus momentos.',
-    imageAlt: 'Producto de audio disponible en Karell Premium'
-  },
-  {
-    key: 'smartwatches',
-    title: 'Tecnología en tu día',
-    description: 'Explora relojes inteligentes para acompañar tu rutina.',
-    imageAlt: 'Reloj inteligente disponible en Karell Premium'
-  },
-  {
-    key: 'tech-accessories',
-    title: 'Accesorios que facilitan',
-    description: 'Conoce accesorios prácticos para complementar tus dispositivos.',
-    imageAlt: 'Accesorio tecnológico disponible en Karell Premium'
-  },
-  {
-    key: 'fashion',
-    title: 'Estilo para cada ocasión',
-    description: 'Descubre prendas y diseños para expresar tu estilo.',
-    imageAlt: 'Prenda disponible en Karell Premium'
-  },
-  {
-    key: 'other',
-    title: 'Más para descubrir',
-    description: 'Explora otros productos seleccionados para ti.',
-    imageAlt: 'Producto disponible en Karell Premium'
-  }
-];
-
 function Home() {
   const [experienceCards, setExperienceCards] = useState([]);
-  const [catalogProducts, setCatalogProducts] = useState([]);
   const [backgroundMedia, setBackgroundMedia] = useState(null);
   const [backgroundLoaded, setBackgroundLoaded] = useState(false);
   const categoriesTrackRef = useRef(null);
@@ -62,7 +26,7 @@ function Home() {
 
   useEffect(() => {
     const track = categoriesTrackRef.current;
-    if (!track || window.matchMedia('(min-width: 521px)').matches) return undefined;
+    if (!track) return undefined;
     const interval = window.setInterval(() => {
       const card = track.querySelector('.store-category-card');
       const gap = Number.parseFloat(window.getComputedStyle(track).columnGap || '0') || 0;
@@ -87,23 +51,6 @@ function Home() {
       })
       .catch(error => {
         console.error('Error cargando la sección Vive la experiencia:', error);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    productService.getAll()
-      .then(response => {
-        if (!Array.isArray(response.data)) {
-          throw new Error('La respuesta de productos para Vive la experiencia no es válida');
-        }
-        if (active) setCatalogProducts(response.data);
-      })
-      .catch(error => {
-        console.error('Error cargando productos para Vive la experiencia:', error);
       });
     return () => {
       active = false;
@@ -140,30 +87,6 @@ function Home() {
     '@type': 'BreadcrumbList',
     itemListElement: [ { '@type': 'ListItem', position: 1, name: 'Inicio', item: window.location.origin } ]
   };
-
-  const runningExperienceCard = experienceCards.find(card => card.defaultKey === 'running');
-  const currentExperienceCards = [
-    ...(runningExperienceCard ? [runningExperienceCard] : []),
-    ...EXPERIENCE_PRODUCT_CATEGORIES.flatMap(category => {
-      const product = catalogProducts.find(item =>
-        inferProductCategory(item) === category.key &&
-        getVariantImageSources(item, item.attributes?.colorVariants?.[0] || null).length > 0
-      );
-      if (!product) return [];
-
-      const image = getVariantImageSources(product, product.attributes?.colorVariants?.[0] || null)[0];
-      return [{
-        id: `catalog-${category.key}`,
-        defaultKey: `catalog-${category.key}`,
-        title: category.title,
-        description: category.description,
-        imageUrl: getStaticUrl(typeof image === 'string' ? image.trim() : image),
-        imageAlt: `${category.imageAlt}: ${product.title || product.name}`,
-        imageFit: 'contain',
-        imagePosition: 'center'
-      }];
-    })
-  ];
 
   return (
     <div className="home">
@@ -242,41 +165,45 @@ function Home() {
 
       <VariantCarousel interval={4500} />
 
-      {currentExperienceCards.length > 0 && (
+      {experienceCards.length > 0 && (
         <section className="info-gallery">
           <div className="container">
             <h2>Vive la experiencia</h2>
             <div className="info-gallery-grid">
-              {currentExperienceCards.map(card => (
-                <article className="gallery-item" key={card.id || card.defaultKey}>
-                  <div className="gallery-image">
-                    {card.imageFit === 'contain' && (
-                      <img
-                        className="gallery-image-backdrop"
-                        src={card.imageUrl}
-                        alt=""
-                        aria-hidden="true"
-                        loading="lazy"
-                        decoding="async"
+              {experienceCards.map(card => {
+                const imageUrl = /^\/?descubre\//i.test(card.imageUrl || '')
+                  ? `/${card.imageUrl.replace(/^\/+/, '')}`
+                  : getStaticUrl(card.imageUrl);
+                return (
+                  <article className="gallery-item" key={card.id || card.defaultKey}>
+                    <div className="gallery-image">
+                      {card.imageFit === 'contain' && (
+                        <img
+                          className="gallery-image-backdrop"
+                          src={imageUrl}
+                          alt=""
+                          aria-hidden="true"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      )}
+                      <OptimizedImage
+                        src={imageUrl}
+                        alt={card.imageAlt || card.title}
+                        width="400"
+                        height="300"
+                        objectFit={card.imageFit || 'cover'}
+                        objectPosition={card.imagePosition || 'center'}
+                        forceObjectFit
                       />
-                    )}
-                    <OptimizedImage
-                      src={card.imageUrl}
-                      alt={card.imageAlt || card.title}
-                      className={card.defaultKey === 'noise-cancelling' ? 'noise-image' : ''}
-                      width="400"
-                      height="300"
-                      objectFit={card.imageFit || 'cover'}
-                      objectPosition={card.imagePosition || 'center'}
-                      forceObjectFit
-                    />
-                  </div>
-                  <div className="gallery-content">
-                    <h3>{card.title}</h3>
-                    <p>{card.description}</p>
-                  </div>
-                </article>
-              ))}
+                    </div>
+                    <div className="gallery-content">
+                      <h3>{card.title}</h3>
+                      <p>{card.description}</p>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </section>

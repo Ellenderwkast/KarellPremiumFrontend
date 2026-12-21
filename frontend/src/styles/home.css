@@ -850,8 +850,19 @@
 
 .store-categories-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 2.25rem) / 4);
+  grid-template-columns: none;
   gap: 0.75rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding: 0.2rem 0.05rem 0.65rem;
+}
+
+.store-categories-grid::-webkit-scrollbar {
+  display: none;
 }
 
 .store-categories-controls {
@@ -872,6 +883,7 @@
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   text-decoration: none;
+  scroll-snap-align: start;
   transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
@@ -917,7 +929,7 @@
 
 @media (max-width: 900px) {
   .store-categories-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-columns: calc((100% - 0.75rem) / 2);
   }
 }
 
@@ -927,19 +939,8 @@
   }
 
   .store-categories-grid {
-    grid-auto-flow: column;
     grid-auto-columns: calc((100% - 0.5rem) / 2);
-    grid-template-columns: none;
     gap: 0.5rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    padding: 0.2rem 0.05rem 0.65rem;
-  }
-
-  .store-categories-grid::-webkit-scrollbar {
-    display: none;
   }
 
   .store-categories-controls {
@@ -956,10 +957,6 @@
     background: rgba(15, 23, 42, 0.58);
     color: #fff;
     cursor: pointer;
-  }
-
-  .store-category-card {
-    scroll-snap-align: start;
   }
 
   .store-category-card {
